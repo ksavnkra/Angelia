@@ -4,7 +4,7 @@ A webhook delivery service. Your app posts an event once, and Angelia sends it t
 
 Angelia was the Greek spirit of messages, a daughter of Hermes.
 
-![The start page: one event, and three pigeons that carry it over an engraving of Paris under siege. Below them a log lists every attempt and its answer](docs/start.webp)
+![The start page: one event on its way to three receivers, over an engraving of Paris under siege. One has it, one turned it away and gets it again, and to the third it is still flying](docs/start.webp)
 
 ## What works so far
 

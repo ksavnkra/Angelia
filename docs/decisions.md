@@ -64,12 +64,14 @@ What was chosen, why, and what it costs.
 
 **Every endpoint gets a bird, chosen by its ID.** In a list of similar addresses a picture is found faster than a line of text. It is worked out from the ID and not stored, so it needs no column. The cost: there are only five birds, so two endpoints can share one. A paused endpoint's bird turns grey, always next to the word, so nobody depends on the colour.
 
-**The start page plays a delivery instead of describing one.** One of three receivers fails, and is tried again. It runs in the browser and says so, since sending is not built yet. It starts out finished, so the page makes sense without a click.
+**The start page plays a delivery instead of describing one.** One of three receivers fails, and is tried again. It runs in the browser and says so, since sending is not built yet. It starts out finished, plays once by itself, and does neither for a visitor who asked for less motion: they start it with the button, and see the states change without the flying letters.
 
 **Nothing waits for scrolling to appear.** An earlier quickstart revealed each step when a marker reached it, and the last one came after the reader had passed. All three requests are now simply there.
 
 **Components are used where they do a job.** From React Bits come the send button, the mark that shows a delivery's state, the language switch, the sticker, the key that hides itself again, the pause switch, and the delete button that has to be held, which replaces a dialog. smooothy moves the strip of birds, and Annnimate's accordion holds the questions. The cost: two animation libraries, `gsap` and `motion`.
 
 **An engraving of the besieged city lies behind both screens.** The first version of this design was mostly flat pink and felt empty. The view of Paris from Harper's Weekly, 1871, fills it with the story the page tells. It is printed in the page's own colours in the file itself, and faded out wherever text stands without a card of its own. The cost: 400 KB on the start page, and new files if the colours ever change.
+
+**A workspace is made in three steps: name, key, first endpoint.** The key gets a step of its own because it is shown only once, and closing the page at that point asks for confirmation. The endpoint can be skipped. The answers appear on an envelope as they are typed: it is the paper of the one from 1870, with its print removed. The cost: two more clicks than a single form.
 
 **No router.** There are two pages, and a link between them loads the other.
