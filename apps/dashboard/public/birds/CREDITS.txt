@@ -9,6 +9,11 @@ Birds
   yellow.webp    Phalacrotreron delalandii     https://commons.wikimedia.org/wiki/File:Iconographie_des_pigeons_(Pl._I)_(8100057318).jpg
 
 ../1870
+  city.webp      Pictorial map of the city of Paris and its environs, Harper's Weekly, February 11, 1871. Public domain.
+  guns.webp      Norman B. Leventhal Map Center. Two parts of it, printed in the colours of the page.
+                 https://commons.wikimedia.org/wiki/File:Pictorial_map_of_the_city_of_Paris_and_its_environs.jpg
+  balloon.webp   Pierre Puvis de Chavannes, Le Ballon, about 1870. Musée Carnavalet, P1711. CC0. Cropped to the picture.
+                 https://commons.wikimedia.org/wiki/File:Le_Ballon._Allégorie_à_la_défense_de_Paris_(1870-1871),_P1711.jpg
   envelope.webp  Envelope for letters to Paris by carrier pigeon, 1870. Public domain.
                  https://commons.wikimedia.org/wiki/File:Paris_pigeonpost.jpg
   dispatch.webp  Coded dispatch, microphotograph by M. de Lafollye, 1870. Public domain.
