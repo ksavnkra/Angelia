@@ -16,5 +16,6 @@ Birds
                  https://commons.wikimedia.org/wiki/File:Le_Ballon._Allégorie_à_la_défense_de_Paris_(1870-1871),_P1711.jpg
   envelope.webp  Envelope for letters to Paris by carrier pigeon, 1870. Public domain.
                  https://commons.wikimedia.org/wiki/File:Paris_pigeonpost.jpg
+  paper.webp     The same envelope with its print removed.
   dispatch.webp  Coded dispatch, microphotograph by M. de Lafollye, 1870. Public domain.
                  https://commons.wikimedia.org/wiki/File:M._de_Lafollye_-_Coded_Dispatch_Microphotograph_for_Carrier_Pigeon,_1870_01.jpg

@@ -7,9 +7,10 @@ interface Props {
   endpoint?: Endpoint;
   onSave: (input: Pick<EndpointInput, "url" | "eventTypes">) => Promise<void>;
   onCancel: () => void;
+  cancelLabel?: string;
 }
 
-export function EndpointForm({ endpoint, onSave, onCancel }: Props) {
+export function EndpointForm({ endpoint, onSave, onCancel, cancelLabel = "Cancel" }: Props) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const id = endpoint?.id ?? "new";
@@ -60,7 +61,7 @@ export function EndpointForm({ endpoint, onSave, onCancel }: Props) {
           {endpoint ? "Save" : "Add endpoint"}
         </button>
         <button type="button" className="button button--quiet" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </button>
       </div>
       <p className="field-error" id={`error-${id}`} role="alert">
