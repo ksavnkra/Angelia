@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { Bird, birdFor } from "./Bird.tsx";
 import type { Api, Endpoint, EndpointInput } from "./api.ts";
 import { EndpointForm } from "./EndpointForm.tsx";
 import { DELETE_LOOK, KEY_LOOK, SWITCH_LOOK } from "./looks.ts";
-import { Stamp } from "./Stamp.tsx";
 import HoldButton from "./vendor/react-bits/HoldButton.tsx";
 import KeyReveal from "./vendor/react-bits/KeyReveal.tsx";
 import SquishSwitch from "./vendor/react-bits/SquishSwitch.tsx";
@@ -31,8 +31,8 @@ export function EndpointRow({ endpoint, api, onChange, onRemove, onError }: Prop
   }
 
   return (
-    <li className="endpoint">
-      <Stamp lepta={enabled ? 20 : 40} className="endpoint__stamp" />
+    <li className="endpoint" data-paused={!enabled}>
+      <Bird name={birdFor(id)} className="endpoint__bird" />
       <div className="endpoint__what">
         <strong>{url}</strong>
         <span>{eventTypes.length ? eventTypes.join(", ") : "All event types"}</span>

@@ -1,193 +1,150 @@
+import { Bird } from "./Bird.tsx";
+import { Demo } from "./Demo.tsx";
+import { Flock } from "./Flock.tsx";
+import { MARK_LOOK } from "./looks.ts";
 import { Questions } from "./Questions.tsx";
-import { Stamp } from "./Stamp.tsx";
-import { States } from "./States.tsx";
-import ProcessRail from "./vendor/annnimate/process-rail.jsx";
+import { Quickstart } from "./Quickstart.tsx";
+import StatusMark from "./vendor/react-bits/StatusMark.tsx";
+import StickerPeel from "./vendor/react-bits/StickerPeel.tsx";
 import "./home.css";
 
-function Code({ children }: { children: string }) {
-  return (
-    <pre className="code" tabIndex={0}>
-      <code>{children}</code>
-    </pre>
-  );
-}
-
-const STEPS = [
-  {
-    num: "1",
-    title: "Create a workspace",
-    text: "The answer holds your API key, which is shown only this once.",
-    media: (
-      <Code>{`POST /v1/tenants
-{ "name": "Example Shop" }
-
-201 Created
-{
-  "tenant": {
-    "id": "019e…",
-    "name": "Example Shop"
-  },
-  "apiKey": "ang_…"
-}`}</Code>
-    ),
-  },
-  {
-    num: "2",
-    title: "Add an endpoint",
-    text: "An address of yours, and the types of event it should get.",
-    media: (
-      <Code>{`POST /v1/endpoints
-Authorization: Bearer ang_…
-{
-  "url": "https://example.com",
-  "eventTypes": ["order.paid"]
-}
-
-201 Created
-{
-  "id": "019e…",
-  "enabled": true, …
-}`}</Code>
-    ),
-  },
-  {
-    num: "3",
-    title: "Post an event",
-    text: "The key makes it safe to send again if you get no answer.",
-    media: (
-      <Code>{`POST /v1/events
-Authorization: Bearer ang_…
-Idempotency-Key: order-1042
-{
-  "type": "order.paid",
-  "payload": { "order": 1042 }
-}
-
-202 Accepted
-{
-  "id": "019e…",
-  "deliveries": 1, …
-}`}</Code>
-    ),
-  },
-];
+const STATES = [
+  { mark: "pending", name: "Pending", text: "Saved, and waiting to go out." },
+  { mark: "running", name: "Delivering", text: "The request is on its way." },
+  { mark: "failed", name: "Retrying", text: "It failed, and has a next time." },
+  { mark: "done", name: "Succeeded", text: "The receiver answered with 2xx." },
+  { mark: "cancelled", name: "Dead", text: "Out of attempts, kept to be read." },
+] as const;
 
 export default function Home() {
   return (
     <>
-      <header className="hero">
-        <div className="container">
-          <nav className="nav" aria-label="Main">
-            <a className="wordmark" href="/">
-              Angelia
-            </a>
-            <a href="#start">Quickstart</a>
-            <a href="#questions">Questions</a>
-          </nav>
-          <div className="hero__head">
-            <h1>Every delivery attempt leaves a mark</h1>
-            <div>
-              <p>Angelia sends your webhooks, retries the ones that fail and records every attempt.</p>
-              <a className="button button--light" href="/endpoints">
-                Create a workspace
-              </a>
-            </div>
-          </div>
-          <States />
-        </div>
+      <header className="top container">
+        <a className="wordmark" href="/">
+          Angelia
+        </a>
+        <nav aria-label="Main">
+          <a href="#paris">How it works</a>
+          <a href="#quickstart">Quickstart</a>
+          <a href="#questions">Questions</a>
+        </nav>
       </header>
 
       <main>
-        <section className="letter container">
-          <figure>
-            <img
-              src="/stamps/letter-1873.webp"
-              width={617}
-              height={408}
-              alt="An envelope addressed by hand to Trieste, with three stamps, three round postmarks and a red PD handstamp"
-            />
-            <figcaption>Syros to Trieste, 20 March 1873. The stamps went on upside down.</figcaption>
-          </figure>
-          <div>
-            <h2>This letter carries its own log</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">On the letter</th>
-                  <th scope="col">On a webhook</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>A round postmark: which office had it, and on what day</td>
-                  <td>One row for each attempt: when, how long, and the answer</td>
-                </tr>
-                <tr>
-                  <td>PD in red: paid all the way, so Trieste can trust it</td>
-                  <td>A signature: sent by you, so the receiver can trust it</td>
-                </tr>
-                <tr>
-                  <td>An address, written once by the sender</td>
-                  <td>An endpoint, set once by you</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="start container" id="start">
-          <div className="section-head">
-            <h2>Three requests to your first event</h2>
-            <p>These work today. The event is saved and queued, and sending it is what gets built next.</p>
-          </div>
-          <ProcessRail steps={STEPS} sticky={false} />
-        </section>
-
-        <section className="product">
-          <div className="container">
-            <div className="section-head">
-              <h2>Pause one receiver, keep the rest</h2>
-              <p>Blue stamps are receiving. The mauve one is paused.</p>
+        <section className="hero container">
+          <Demo>
+            <div className="hero__words">
+              <h1>Sent until it lands</h1>
+              <p>Angelia delivers your webhooks, retries the ones that fail and records every attempt.</p>
+              <a className="button" href="/endpoints">
+                Create a workspace
+              </a>
             </div>
+          </Demo>
+        </section>
+
+        <section className="paris container" id="paris">
+          <div className="paris__words">
+            <h2>Paris had retries in 1870</h2>
+            <p>
+              The city was under siege, and its post came in by pigeon. Many birds never arrived. So the same dispatch
+              left with bird after bird until Paris signalled that it was there. One was sent 35 times over.
+            </p>
+            <p>
+              Angelia works the same way. It tries again until your endpoint answers or the attempts run out, so a message can arrive twice. Each
+              event keeps its ID, and your endpoint skips the ones it has seen.
+            </p>
+          </div>
+          <figure className="paris__envelope">
+            <img
+              src="/1870/envelope.webp"
+              width={782}
+              height={500}
+              alt="Printed envelope: On Her Majesty’s Service. Letters for despatch by Carrier Pigeons. The Director-General of Posts and Telegraphs, Tours."
+            />
+            <figcaption>From London to Tours, and on to Paris by pigeon</figcaption>
+          </figure>
+          <figure className="paris__dispatch">
+            <img
+              src="/1870/dispatch.webp"
+              width={960}
+              height={1129}
+              loading="lazy"
+              alt="A sheet crowded with lines of tiny handwriting and code groups"
+            />
+            <figcaption>A coded dispatch, photographed down to 4 by 5&nbsp;cm</figcaption>
+          </figure>
+          <dl className="paris__states">
+            {STATES.map(({ mark, name, text }) => (
+              <div key={name}>
+                <dt>
+                  <span aria-hidden="true">
+                    <StatusMark {...MARK_LOOK} size={28} status={mark} />
+                  </span>
+                  {name}
+                </dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <Quickstart />
+
+        <section className="birds">
+          <div className="container">
+            <h2>Every endpoint gets a bird</h2>
+            <p>You will know your receivers by their feathers before you have read the address.</p>
+          </div>
+          <Flock />
+          <div className="container">
             <picture>
               <source media="(max-width: 40rem)" srcSet="/endpoints-phone.webp" width={780} height={1400} />
               <img
+                className="birds__screen"
                 src="/endpoints.webp"
                 width={2400}
-                height={1080}
+                height={1440}
                 loading="lazy"
-                alt="The endpoints screen: a list of addresses with their event types, a switch for each, and one endpoint paused"
+                alt="The endpoints screen: a list of addresses, each with its bird, its event types and a switch. One is paused."
               />
             </picture>
           </div>
         </section>
 
         <section className="questions container" id="questions">
-          <h2>What to know before you rely on it</h2>
+          <Bird name="olive" className="questions__bird" />
+          <h2>Before you rely on it</h2>
           <Questions />
         </section>
       </main>
 
-      <footer className="footer">
+      <footer className="end">
         <div className="container">
-          <Stamp lepta={1} alt="A dark brown stamp of 1861 with the head of Hermes in a winged cap" />
-          <div>
-            <p className="footer__name" lang="grc">
-              Ἀγγελία
-            </p>
+          <div className="end__words">
+            <h2>One of them carried good news</h2>
             <p>
-              Angelia was the spirit of messages, and a daughter of Hermes. He is the one on Greece’s first stamps, printed
-              in 1861.
+              Taurosthenes won the wrestling at Olympia. Aelian writes that a pigeon with a scrap of purple tied to it told
+              his father on Aegina the same day. Angelia is the Greek spirit of such messages.
             </p>
-            <p className="footer__credits">
-              Stamps: scan by Louis Fanchini, CC0, from{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Les_7_valeurs_du_tirage_de_Paris_de_la_grosse_t%C3%AAte_d%27Herm%C3%A8s_(1861).png">
-                Wikimedia Commons
-              </a>
-              . Letter: public domain, from{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Large_Hermes_cover_1873.png">Wikimedia Commons</a>.
-            </p>
+            <a className="button" href="/endpoints">
+              Create a workspace
+            </a>
           </div>
+          <div className="end__sticker" aria-hidden="true">
+            <StickerPeel imageSrc="/birds/hill.webp" width={420} rotate={4} backColor="#fbeef0" finish="matte" />
+          </div>
+          <p className="end__credits">
+            Birds: plates from{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:Iconographie_des_pigeons_(Pl._LXXV)_(8100052611).jpg">
+              Bonaparte’s Iconographie des pigeons
+            </a>
+            , 1857. <a href="https://commons.wikimedia.org/wiki/File:Paris_pigeonpost.jpg">Envelope</a> and{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:M._de_Lafollye_-_Coded_Dispatch_Microphotograph_for_Carrier_Pigeon,_1870_01.jpg">
+              dispatch
+            </a>
+            , 1870. All in the public domain, from Wikimedia Commons.
+          </p>
         </div>
       </footer>
     </>

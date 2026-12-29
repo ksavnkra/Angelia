@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, createTenant, withKey } from "./api.ts";
-import { Stamp } from "./Stamp.tsx";
+import { Bird } from "./Bird.tsx";
 import KeyReveal from "./vendor/react-bits/KeyReveal.tsx";
 import { KEY_LOOK } from "./looks.ts";
 
@@ -34,7 +34,7 @@ export function SignIn({ onKey }: { onKey: (key: string) => void }) {
   if (created) {
     return (
       <main className="signin container">
-        <Stamp lepta={20} className="signin__stamp" />
+        <Bird name="hill" className="signin__bird" />
         <div>
           <h1>Save your API key now</h1>
           <p>It is the only way into this workspace. Angelia keeps a hash of it and cannot show it again.</p>
@@ -56,7 +56,7 @@ export function SignIn({ onKey }: { onKey: (key: string) => void }) {
 
   return (
     <main className="signin container">
-      <Stamp lepta={20} className="signin__stamp" />
+      <Bird name="hill" className="signin__bird" />
       <div>
         <h1>Create a workspace</h1>
         <p>It holds your endpoints and has an API key of its own.</p>

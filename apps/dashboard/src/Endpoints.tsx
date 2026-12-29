@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bird } from "./Bird.tsx";
 import { ApiError, withKey } from "./api.ts";
 import type { Endpoint } from "./api.ts";
 import { EndpointForm } from "./EndpointForm.tsx";
 import { EndpointRow } from "./EndpointRow.tsx";
 import { SignIn } from "./SignIn.tsx";
-import { Stamp } from "./Stamp.tsx";
 import "./endpoints.css";
 
 const STORAGE = "angelia.key";
@@ -135,7 +135,7 @@ function Workspace({ apiKey, onLeave }: { apiKey: string; onLeave: () => void })
 
         {endpoints?.length === 0 && !adding && (
           <div className="empty">
-            <Stamp lepta={2} />
+            <Bird name="hill" />
             <div>
               <h2>No endpoints yet</h2>
               <p>An endpoint is an address of yours that receives events. Each one gets its own signing secret.</p>

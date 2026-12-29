@@ -1,20 +1,18 @@
 .bar {
-  --color-focus: var(--color-accent);
-  background: var(--color-night);
-  color: var(--color-night-text);
+  border-bottom: 1px solid var(--color-rule);
 }
 .bar .container {
   display: flex;
   align-items: center;
   gap: var(--space-lg);
-  min-height: 64px;
+  min-height: 72px;
 }
 .bar .text-button {
   margin-left: auto;
 }
 .bar__name {
   overflow: hidden;
-  color: var(--color-night-muted);
+  color: var(--color-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -32,10 +30,10 @@
 }
 .text-button:hover,
 .text-button[aria-expanded="true"] {
-  background: var(--color-paper-2);
+  background: var(--color-ground);
 }
 .bar .text-button:hover {
-  background: var(--color-night-rule);
+  background: var(--color-surface);
 }
 
 label {
@@ -50,7 +48,7 @@ input {
   padding: 0 var(--space-sm);
   border: 1px solid var(--color-muted);
   border-radius: var(--radius);
-  background: var(--color-paper);
+  background: var(--color-surface);
 }
 input::placeholder {
   color: var(--color-muted);
@@ -75,7 +73,7 @@ input[aria-invalid] {
 
 .signin {
   display: grid;
-  grid-template-columns: minmax(0, 22rem) minmax(0, 32rem);
+  grid-template-columns: minmax(0, 34rem) minmax(0, 32rem);
   align-items: center;
   gap: var(--space-3xl);
   padding-block: var(--space-2xl) var(--space-3xl);
@@ -131,7 +129,10 @@ input[aria-invalid] {
   gap: 0 var(--space-md);
 }
 .workspace > .endpoint-form {
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
 .endpoint-form__buttons {
   display: flex;
@@ -142,18 +143,27 @@ input[aria-invalid] {
 }
 
 .endpoints {
-  border-top: 1px solid var(--color-rule);
+  display: grid;
+  gap: var(--space-sm);
 }
 .endpoint {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 9rem auto;
+  grid-template-columns: 104px minmax(0, 1fr) 9rem auto;
   align-items: center;
   gap: var(--space-md) var(--space-lg);
-  padding-block: var(--space-md);
-  border-bottom: 1px solid var(--color-rule);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
-.endpoint__stamp {
-  width: 44px;
+.endpoint__bird {
+  width: 104px;
+  height: 88px;
+  object-fit: contain;
+  transition: opacity 200ms var(--ease-out);
+}
+.endpoint[data-paused="true"] .endpoint__bird {
+  filter: grayscale(1);
+  opacity: 0.5;
 }
 .endpoint__what strong,
 .endpoint__what span {
@@ -176,7 +186,7 @@ input[aria-invalid] {
   margin: 0;
 }
 .endpoint .squish-switch:focus-visible .squish-switch__track {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--color-ink);
 }
 .endpoint__buttons {
   display: flex;
@@ -187,14 +197,14 @@ input[aria-invalid] {
   grid-column: 2 / -1;
 }
 .endpoint--loading {
-  min-height: 84px;
+  min-height: 112px;
 }
 .endpoint--loading::before,
 .endpoint--loading::after {
   content: "";
-  height: 51px;
+  height: 72px;
   border-radius: var(--radius);
-  background: var(--color-paper-2);
+  background: var(--color-ground);
 }
 .endpoint--loading::after {
   height: 20px;
@@ -205,11 +215,12 @@ input[aria-invalid] {
   display: flex;
   align-items: center;
   gap: var(--space-2xl);
-  padding-block: var(--space-xl);
-  border-top: 1px solid var(--color-rule);
+  padding: var(--space-xl);
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
 .empty img {
-  width: 12rem;
+  width: 18rem;
 }
 .empty p {
   margin-block: var(--space-xs) var(--space-lg);
@@ -221,7 +232,7 @@ input[aria-invalid] {
     grid-template-columns: minmax(0, 32rem);
     padding-block: var(--space-xl);
   }
-  .signin__stamp {
+  .signin__bird {
     display: none;
   }
   .endpoint-form {
@@ -229,8 +240,13 @@ input[aria-invalid] {
     gap: var(--space-sm);
   }
   .endpoint {
-    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-columns: 72px minmax(0, 1fr);
+    padding: var(--space-md);
     gap: var(--space-sm) var(--space-md);
+  }
+  .endpoint__bird {
+    width: 72px;
+    height: 64px;
   }
   .endpoint__switch,
   .endpoint__buttons,
