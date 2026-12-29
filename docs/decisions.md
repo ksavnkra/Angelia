@@ -70,4 +70,6 @@ What was chosen, why, and what it costs.
 
 **Components are used where they do a job.** From React Bits come the send button, the mark that shows a delivery's state, the language switch, the sticker, the key that hides itself again, the pause switch, and the delete button that has to be held, which replaces a dialog. smooothy moves the strip of birds, and Annnimate's accordion holds the questions. The cost: two animation libraries, `gsap` and `motion`.
 
+**An engraving of the besieged city lies behind both screens.** The first version of this design was mostly flat pink and felt empty. The view of Paris from Harper's Weekly, 1871, fills it with the story the page tells. It is printed in the page's own colours in the file itself, and faded out wherever text stands without a card of its own. The cost: 400 KB on the start page, and new files if the colours ever change.
+
 **No router.** There are two pages, and a link between them loads the other.
