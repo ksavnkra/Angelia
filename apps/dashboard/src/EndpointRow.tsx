@@ -1,0 +1,83 @@
+import { useState } from "react";
+import type { Api, Endpoint, EndpointInput } from "./api.ts";
+import { EndpointForm } from "./EndpointForm.tsx";
+import { DELETE_LOOK, KEY_LOOK, SWITCH_LOOK } from "./looks.ts";
+import { Stamp } from "./Stamp.tsx";
+import HoldButton from "./vendor/react-bits/HoldButton.tsx";
+import KeyReveal from "./vendor/react-bits/KeyReveal.tsx";
+import SquishSwitch from "./vendor/react-bits/SquishSwitch.tsx";
+
+interface Props {
+  endpoint: Endpoint;
+  api: Api;
+  onChange: (endpoint: Endpoint) => void;
+  onRemove: () => void;
+  onError: (reason: unknown) => void;
+}
+
+export function EndpointRow({ endpoint, api, onChange, onRemove, onError }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [secret, setSecret] = useState<string>();
+  const { id, url, eventTypes, enabled } = endpoint;
+
+  const save = async (change: Partial<EndpointInput>) => onChange(await api.update(id, change));
+
+  function pause(next: boolean) {
+    onChange({ ...endpoint, enabled: next });
+    save({ enabled: next }).catch((reason) => {
+      onChange(endpoint);
+      onError(reason);
+    });
+  }
+
+  return (
+    <li className="endpoint">
+      <Stamp lepta={enabled ? 20 : 40} className="endpoint__stamp" />
+      <div className="endpoint__what">
+        <strong>{url}</strong>
+        <span>{eventTypes.length ? eventTypes.join(", ") : "All event types"}</span>
+      </div>
+      <SquishSwitch
+        {...SWITCH_LOOK}
+        checked={enabled}
+        onChange={pause}
+        label={enabled ? "Receiving" : "Paused"}
+        ariaLabel={`Send events to ${url}`}
+        className="endpoint__switch"
+      />
+      <div className="endpoint__buttons">
+        <button
+          type="button"
+          className="text-button"
+          aria-expanded={secret !== undefined}
+          onClick={() => (secret ? setSecret(undefined) : api.secret(id).then((answer) => setSecret(answer.secret), onError))}
+        >
+          Secret
+        </button>
+        <button type="button" className="text-button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+          Edit
+        </button>
+        <HoldButton {...DELETE_LOOK} doneLabel="Deleting" onHold={() => api.remove(id).then(onRemove, onError)}>
+          Hold to delete
+        </HoldButton>
+      </div>
+      {secret && (
+        <div className="endpoint__more">
+          <KeyReveal value={secret} label="signing secret" mode="toggle" hideAfter={20_000} prefix={6} {...KEY_LOOK} />
+        </div>
+      )}
+      {editing && (
+        <div className="endpoint__more">
+          <EndpointForm
+            endpoint={endpoint}
+            onSave={async (input) => {
+              await save(input);
+              setEditing(false);
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        </div>
+      )}
+    </li>
+  );
+}

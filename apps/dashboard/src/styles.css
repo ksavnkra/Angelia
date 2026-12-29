@@ -1,0 +1,218 @@
+@font-face {
+  font-family: "Commissioner";
+  src: url("/fonts/commissioner-latin.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Commissioner";
+  src: url("/fonts/commissioner-greek.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+  unicode-range: U+0370-03FF, U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Red Hat Mono";
+  src: url("/fonts/red-hat-mono-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+/* The colours are the inks and papers of the seven stamps of 1861. */
+:root {
+  --color-paper: oklch(0.945 0.016 195);
+  --color-paper-2: oklch(0.905 0.022 195);
+  --color-rule: oklch(0.82 0.026 195);
+  --color-ink: oklch(0.275 0.045 48);
+  --color-ink-2: oklch(0.4 0.045 48);
+  --color-muted: oklch(0.47 0.035 50);
+  --color-night: oklch(0.275 0.045 48);
+  --color-night-rule: oklch(0.42 0.045 50);
+  --color-night-text: oklch(0.945 0.022 100);
+  --color-night-muted: oklch(0.8 0.035 85);
+  --color-accent: oklch(0.72 0.145 58);
+  --color-accent-strong: oklch(0.78 0.135 62);
+  --color-delivering: oklch(0.46 0.105 255);
+  --color-dead: oklch(0.47 0.15 28);
+  --color-focus: oklch(0.46 0.105 255);
+
+  --font-body: "Commissioner", system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, monospace;
+
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 136px;
+
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3125rem);
+  --text-title: clamp(1.1875rem, 0.4vw + 1rem, 1.375rem);
+  --text-section: clamp(1.875rem, 1.6vw + 1.3rem, 2.75rem);
+  --text-display: clamp(2.375rem, 2.8vw + 1.25rem, 3.875rem);
+
+  --radius: 6px;
+  --shadow-letter: 0 18px 40px -18px oklch(0.275 0.045 48 / 0.45);
+  --gutter: 56px;
+  --gap-columns: 32px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (max-width: 60rem) {
+  :root {
+    --gutter: 24px;
+    --space-4xl: 96px;
+  }
+}
+@media (max-width: 30rem) {
+  :root {
+    --gutter: 16px;
+    --space-4xl: 72px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  overflow-x: clip;
+}
+html {
+  scrollbar-color: var(--color-muted) var(--color-paper);
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 400 var(--text-md) / 1.55 var(--font-body);
+  /* Commissioner's space is narrow at interface sizes. */
+  word-spacing: 0.06em;
+  caret-color: var(--color-delivering);
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--color-accent);
+  color: var(--color-night);
+}
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p,
+figure,
+ul {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+/* Commissioner has an axis that flares the ends of its strokes, like letters cut by hand. */
+h1,
+h2,
+.wordmark,
+.footer__name {
+  font-weight: 600;
+  font-variation-settings: "FLAR" 100;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+p {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.container {
+  width: 100%;
+  max-width: 1424px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.wordmark {
+  font-size: 1.5rem;
+  text-decoration: none;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-lg);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out);
+}
+.button:hover {
+  background: var(--color-ink-2);
+}
+.button:active {
+  transform: translateY(1px);
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.button--quiet {
+  background: transparent;
+  color: var(--color-ink);
+}
+.button--quiet:hover {
+  background: var(--color-paper-2);
+}
+.button--light {
+  min-height: 48px;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-night);
+}
+.button--light:hover {
+  background: var(--color-accent-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
