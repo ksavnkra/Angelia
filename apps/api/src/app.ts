@@ -11,12 +11,15 @@ import {
   updateEndpoint,
 } from "./endpoints.ts";
 import type { EndpointInput } from "./endpoints.ts";
+import { createEvent } from "./events.ts";
 import { createTenant, findTenant } from "./tenants.ts";
 import type { Tenant } from "./tenants.ts";
 
 declare module "fastify" {
   interface FastifyRequest {
     tenant: Tenant;
+    /** The body as it was sent. Only on the route that takes events. */
+    rawBody: string;
   }
 }
 
@@ -118,6 +121,44 @@ export function buildApp(db: Pool, { allowHttp, logger = false }: AppOptions): F
         return secret ? reply.header("cache-control", "no-store").send({ secret }) : reply.code(404).send(notFound);
       },
     );
+
+    api.register(async (ingest) => {
+      ingest.decorateRequest("rawBody", "");
+      const parse = ingest.getDefaultJsonParser("ignore", "ignore");
+      ingest.addContentTypeParser<string>("application/json", { parseAs: "string" }, (request, body, done) => {
+        request.rawBody = body;
+        parse(request, body, done);
+      });
+
+      ingest.post<{ Body: { type: string; payload: object }; Headers: { "idempotency-key"?: string } }>(
+        "/v1/events",
+        {
+          schema: {
+            headers: {
+              type: "object",
+              properties: { "idempotency-key": { type: "string", minLength: 1, maxLength: 255 } },
+            },
+            body: {
+              type: "object",
+              required: ["type", "payload"],
+              properties: { type: { type: "string", maxLength: 100 }, payload: { type: "object" } },
+            },
+          },
+        },
+        async (request, reply) => {
+          const { type } = request.body;
+          const error = inputProblem({ eventTypes: [type] }, allowHttp);
+          if (error) return reply.code(400).send({ error });
+          const { event, replayed } = await createEvent(db, request.tenant.id, {
+            type,
+            body: request.rawBody,
+            idempotencyKey: request.headers["idempotency-key"],
+          });
+          if (replayed) reply.header("idempotent-replayed", "true");
+          return reply.code(202).send(event);
+        },
+      );
+    });
   });
 
   return app;
