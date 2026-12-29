@@ -8,10 +8,10 @@ Angelia was the Greek spirit of messages, a daughter of Hermes.
 
 ## What works so far
 
-Angelia is built in milestones. The first one is done.
+Angelia is built in milestones. The first two are done.
 
 - [x] Workspaces with an API key, and endpoints that can be added, changed, paused and deleted
-- [ ] Posting events, with idempotency and a transactional outbox
+- [x] Posting events, with idempotency and a transactional outbox. They are saved and queued, and wait there until sending is built
 - [ ] Sending them, signed, with timeouts and a log of each attempt
 - [ ] Retries with backoff, a dead-letter state, and a circuit breaker per endpoint
 - [ ] Searching events, the timeline of attempts, and replay
@@ -37,8 +37,8 @@ Open <http://localhost:5174>. The API listens on port 3002.
 | --- | --- |
 | `pnpm dev` | API, worker and dashboard |
 | `pnpm receiver` | An endpoint to test with, on port 4000. `/ok` succeeds, `/fail/503` fails, `/slow/20` answers after 20 seconds, `/hang` never does |
-| `pnpm test` | Tests against the real Postgres (needs `docker compose up -d`) |
-| `pnpm load` | A [k6](https://k6.io) load scenario, run through Docker, while `pnpm dev` is running |
+| `pnpm test` | Tests against the real Postgres and Redis (needs `docker compose up -d`), in a database of their own |
+| `pnpm load` | A [k6](https://k6.io) load scenario that posts events, run through Docker, while `pnpm dev` is running |
 | `pnpm lint`, `pnpm typecheck` | Static checks |
 
 ## The API
@@ -53,20 +53,45 @@ Every request except the first needs the key: `Authorization: Bearer ang_…`. E
 | `POST /v1/endpoints` | Adds one: `url`, and if you like `eventTypes` (none means all) and `enabled` |
 | `GET`, `PATCH`, `DELETE /v1/endpoints/:id` | Reads, changes or deletes one |
 | `GET /v1/endpoints/:id/secret` | The secret its requests will be signed with |
+| `POST /v1/events` | Accepts an event: a `type` and a `payload`, which is a JSON object. Up to 64 KiB |
 
 An endpoint must use `https://`. With `ALLOW_LOCAL_ENDPOINTS=true`, which is meant for development, `http://` works too, so that `pnpm receiver` can be one.
+
+### Posting an event
+
+```sh
+curl http://localhost:3002/v1/events \
+  -H "Authorization: Bearer $ANGELIA_KEY" \
+  -H "Idempotency-Key: order-1042" \
+  -H "Content-Type: application/json" \
+  -d '{ "type": "order.paid", "payload": { "order": 1042 } }'
+```
+
+The answer is `202` with the event's `id` and the number of `deliveries`, one for each endpoint that is receiving and asked for this type. By then all of it is in Postgres.
+
+Send an `Idempotency-Key` (up to 255 characters) so that you can repeat the request when no answer came. The repeat gets the first event back, with the header `Idempotent-Replayed: true`. The same key with a different type or payload gets `422`. Keys do not expire.
+
+Delivery will be **at least once**, so a receiver can get the same event twice. The event's `id` stays the same, and a receiver can use it to skip what it has seen.
 
 ## How it fits together
 
 ```
-apps/api         Fastify. Accepts requests, and runs the migrations when it starts
-apps/worker      BullMQ. Will send the deliveries, and only waits for now
+apps/api         Fastify. Accepts requests and saves them. Does not need Redis
+apps/worker      The relay, from Postgres to the BullMQ queue. Sending comes next
 apps/dashboard   React and Vite. The start page and the endpoints screen
 packages/db      Connection and numbered SQL migrations, shared by the API and the worker
 receiver         The endpoint to test with
 ```
 
-Postgres is the source of truth. Redis only schedules, so losing it must not lose an event.
+```
+POST /v1/events ──> Postgres: event + deliveries, in one transaction
+                       │
+                       │ relay, every 200 ms
+                       v
+                    Redis: queue ──> sending (milestone 3)
+```
+
+Postgres is the source of truth and Redis only schedules. While Redis is down, events are still accepted. If Redis loses its data, the relay queues every pending delivery again, within about a minute.
 
 Why things are the way they are is in [docs/decisions.md](docs/decisions.md).
 

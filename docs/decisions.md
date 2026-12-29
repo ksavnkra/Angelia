@@ -28,6 +28,36 @@ What was chosen, why, and what it costs.
 
 **Anyone can create a workspace.** Something has to hand out the first key, and this keeps trying it simple. The cost: it needs a rate limit before the service is public.
 
+## Taking events
+
+**The event and its deliveries are written by one SQL statement.** The alternative, saving the event and then adding a job to Redis, has a gap: a crash between the two loses the delivery, and no order of the two steps closes it. This is the transactional outbox. The `deliveries` table is the outbox itself, because a delivery that is pending already says "still to be sent". The cost: something has to carry the rows to the queue.
+
+**That something is a relay which asks Postgres every 200 ms.** `LISTEN/NOTIFY` would be quicker, but notifications are lost while nobody listens, so the polling would be needed anyway, and every commit that notifies takes a lock shared by the whole database. The cost: about 100 ms on average before a delivery is queued, and five small queries a second when nothing happens. A partial index holds only the pending rows.
+
+**Several relays can run at once.** `for update skip locked` lets each take rows the others have not. Rows are claimed and committed before Redis is called, so no transaction stays open while waiting for the network.
+
+**A pending delivery is offered to the queue again every minute.** The relay does not try to find out whether Redis lost something. It offers the job again, and since the job has the delivery's ID, BullMQ ignores it if it is still there. This covers a crash between claiming and queueing, an emptied Redis, and a Redis that lost only its last second. The cost: with a large backlog, the same rows are offered every minute for nothing. It also means that a job can run twice, which is one reason delivery is at least once.
+
+**The API does not know about Redis.** So it accepts events while Redis is down. The price is that a request cannot say whether its event was queued, only that it is saved.
+
+**The endpoints are chosen when the event is posted.** An endpoint added later, or paused at that moment, does not get the event. The alternative, choosing them when sending, would make "who should have got this?" impossible to answer afterwards. The cost: a paused endpoint misses events and does not catch up by itself.
+
+## Idempotency
+
+**A unique constraint on tenant and key decides, not a lookup.** Checking first and inserting second lets two requests at the same moment both find nothing. With `on conflict do nothing`, the second waits for the first to finish and then reads its event.
+
+**The same key with a different event is refused with 422.** Returning the first event would hide a bug in the client, which would believe its second event was accepted. Type and payload are compared as text, so a client that writes the same object with its keys in another order is refused too.
+
+**The key is optional, and never expires.** It is optional because the brief says "accept". Without one, a repeated request makes a second event. Stripe forgets keys after a day or more. Here the key is a column of the event, so it lives as long as the event does, and the rule "never two events" has no end date. The cost: the index grows with the table.
+
+**Postgres cuts the payload out of the request body.** JavaScript reads `12345678901234567890` as `12345678901234567000` and `1.0` as `1`. So the API checks the parsed body, but hands the original text to Postgres, where `->` on `json` returns the part as it was written. The cost: the body is parsed twice, and a payload with `\u0000` in it is refused, because Postgres cannot take it apart.
+
+**The answer is 202, not 201.** The event is saved, but the work the client asked for, the delivery, is still to come.
+
+## Tests
+
+**The tests make a database of their own, `angelia_test`, and use Redis database 1.** Otherwise a running `pnpm dev` would take their deliveries. It is dropped and built again on every run, which also tests the migrations from nothing. The files run one after the other, because a relay takes every delivery it finds. That costs little while the whole run is about a second.
+
 ## The pages
 
 **The five states of a delivery are five stamps.** Greece's first stamps, of 1861, show Hermes, Angelia's father. The page takes its colours from their inks and papers. On the endpoints screen, the stamp shows whether an endpoint is receiving or paused, always next to the word, so nobody depends on telling the colours apart.
