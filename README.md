@@ -4,7 +4,7 @@ A webhook delivery service. Your app posts an event once, and Angelia sends it t
 
 Angelia was the Greek spirit of messages, a daughter of Hermes.
 
-![The start page, with five Greek stamps of 1861 that stand for the five states of a delivery](docs/start.webp)
+![The start page: one event, and three pigeons that carry it. Each names its receiver, the state of its delivery and the answer to each attempt](docs/start.webp)
 
 ## What works so far
 
@@ -97,4 +97,4 @@ Why things are the way they are is in [docs/decisions.md](docs/decisions.md).
 
 ## Credits
 
-The stamps and the letter are [CC0 and public domain](apps/dashboard/public/stamps/CREDITS.txt), from Wikimedia Commons. The strip of stamps moves with [smooothy](https://github.com/vallafederico/smooothy). Some components come from [Annnimate and React Bits](apps/dashboard/src/vendor/README.md). The typefaces are Commissioner and Red Hat Mono, both under the Open Font License.
+The [birds, the envelope and the dispatch](apps/dashboard/public/birds/CREDITS.txt) are in the public domain: plates from Bonaparte's *Iconographie des pigeons* (1857), and two papers of the pigeon post into besieged Paris (1870). The strip of birds moves with [smooothy](https://github.com/vallafederico/smooothy). The controls come from [React Bits, and the accordion from Annnimate](apps/dashboard/src/vendor/README.md). The typefaces are Young Serif, Instrument Sans and Red Hat Mono, all under the Open Font License.

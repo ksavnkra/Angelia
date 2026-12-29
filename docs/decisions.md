@@ -60,8 +60,14 @@ What was chosen, why, and what it costs.
 
 ## The pages
 
-**The five states of a delivery are five stamps.** Greece's first stamps, of 1861, show Hermes, Angelia's father. The page takes its colours from their inks and papers. On the endpoints screen, the stamp shows whether an endpoint is receiving or paused, always next to the word, so nobody depends on telling the colours apart.
+**The pages are about pigeons, because pigeon post had the same problem.** During the siege of 1870, the same dispatch was sent into Paris by several birds, and again with later ones, until Paris signalled that it had arrived. That is at-least-once delivery with retries, and it explains why a receiver has to skip duplicates better than a definition does. The colours come from the birds in the plates. The cost: the page needs a paragraph of history before the comparison works. The account follows the [article on pigeon post](https://en.wikipedia.org/wiki/Pigeon_post), and the older story at the end is from [Aelian, Various History 9.2](https://penelope.uchicago.edu/aelian/varhist9.xhtml).
 
-**Components are used where they do a job.** smooothy moves the strip of stamps. Annnimate's process rail walks through the three requests, and its accordion holds the questions. From React Bits come the key that hides itself again, the switch, and the delete button that has to be held, which replaces a dialog. The cost: two animation libraries, `gsap` for the start page and `motion` for the endpoints screen. Each page loads only its own.
+**Every endpoint gets a bird, chosen by its ID.** In a list of similar addresses a picture is found faster than a line of text. It is worked out from the ID and not stored, so it needs no column. The cost: there are only five birds, so two endpoints can share one. A paused endpoint's bird turns grey, always next to the word, so nobody depends on the colour.
+
+**The start page plays a delivery instead of describing one.** One of three receivers fails, and is tried again. It runs in the browser and says so, since sending is not built yet. It starts out finished, so the page makes sense without a click.
+
+**Nothing waits for scrolling to appear.** An earlier quickstart revealed each step when a marker reached it, and the last one came after the reader had passed. All three requests are now simply there.
+
+**Components are used where they do a job.** From React Bits come the send button, the mark that shows a delivery's state, the language switch, the sticker, the key that hides itself again, the pause switch, and the delete button that has to be held, which replaces a dialog. smooothy moves the strip of birds, and Annnimate's accordion holds the questions. The cost: two animation libraries, `gsap` and `motion`.
 
 **No router.** There are two pages, and a link between them loads the other.
