@@ -168,6 +168,10 @@
   padding-bottom: var(--space-4xl);
   scroll-margin-top: var(--space-2xl);
 }
+/* Two lines for every step, so that the code below starts at one height. */
+.start .prl_step_text {
+  min-height: 2lh;
+}
 .code {
   min-height: 18.75rem;
   margin: 0;
