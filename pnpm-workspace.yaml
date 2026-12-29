@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  # An optional speed-up for BullMQ, which works without it.
+  msgpackr-extract: false

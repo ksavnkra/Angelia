@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env*
+!.env.example
+test-results/
+playwright-report/
+.vercel
+*.pem
+*.key
+*.log
+.DS_Store
+.vscode/
+.idea/
