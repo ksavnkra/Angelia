@@ -80,7 +80,6 @@ body {
 }
 html {
   scrollbar-color: var(--color-muted) var(--color-ground);
-  scroll-behavior: smooth;
 }
 body {
   margin: 0;
@@ -192,9 +191,6 @@ input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {

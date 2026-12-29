@@ -446,64 +446,46 @@
   border: 1px solid var(--color-rule);
   border-radius: var(--radius);
 }
+/* Every bird is in view at any width. Each stands taller than its own colour. */
 .flock {
-  position: relative;
-  margin-top: var(--space-2xl);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: var(--space-xl);
 }
-/* Edge to edge: five tiles fill a wide window, and a narrow one is dragged. */
-.flock__strip {
+.flock li {
+  --tile: var(--color-surface);
   display: flex;
-  user-select: none;
-  touch-action: pan-y;
-  cursor: grab;
+  flex-direction: column;
+  padding: 0 clamp(var(--space-md), 1.6vw, var(--space-xl)) var(--space-lg);
+  background: linear-gradient(transparent 26%, var(--tile) 26%);
 }
-.flock__strip li {
-  flex: none;
-  width: max(20%, 17rem);
-  padding: var(--space-lg);
-  background: var(--color-surface);
+.flock li:nth-child(1) {
+  --tile: var(--color-leaf);
 }
-.flock__strip li:nth-child(1) {
-  background: var(--color-leaf);
-}
-.flock__strip li:nth-child(3) {
-  background: var(--color-ink);
+.flock li:nth-child(3) {
+  --tile: var(--color-ink);
   color: var(--color-surface);
 }
-.flock__strip li:nth-child(4) {
-  background: var(--color-rule);
+.flock li:nth-child(4) {
+  --tile: var(--color-rule);
 }
-.flock__strip img {
+.flock img {
   width: 100%;
-  height: clamp(15rem, 17vw, 26rem);
+  height: clamp(13rem, 21vw, 26rem);
   object-fit: contain;
+  object-position: 50% 100%;
+  transition: transform 400ms var(--ease-out);
 }
-.flock__strip span {
-  display: block;
-  margin-top: var(--space-md);
+.flock li:hover img {
+  transform: translateY(-12px) rotate(-2deg);
 }
-.flock__move {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-xs);
-  padding: var(--space-md) var(--gutter) 0;
+.flock strong {
+  margin-top: var(--space-lg);
+  font: 500 1rem / 1.5 var(--font-mono);
+  overflow-wrap: anywhere;
 }
-.flock__move button {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--color-ink);
-  border-radius: 999px;
-  background: transparent;
-  cursor: pointer;
-}
-.flock__move button:hover:not(:disabled) {
-  background: var(--color-surface);
-}
-.flock__move button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
+.flock span {
+  font-size: var(--text-sm);
 }
 
 .questions {
@@ -599,6 +581,16 @@
   }
 }
 @media (max-width: 60rem) {
+  /* Three and two. */
+  .flock {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .flock li {
+    grid-column: span 2;
+  }
+  .flock li:nth-child(n + 4) {
+    grid-column: span 3;
+  }
   .routes,
   .routes__letter {
     display: none;
@@ -640,6 +632,22 @@
   }
 }
 @media (max-width: 40rem) {
+  /* One, two and two. */
+  .flock li:nth-child(n) {
+    grid-column: span 3;
+  }
+  .flock li:first-child {
+    grid-column: span 6;
+  }
+  .flock img {
+    height: 10rem;
+  }
+  .flock strong {
+    font-size: 0.8125rem;
+  }
+  .flock li:nth-child(n) {
+    padding-inline: var(--space-sm);
+  }
   .top nav a:nth-child(-n + 2) {
     display: none;
   }
