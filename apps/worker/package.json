@@ -1,0 +1,14 @@
+{
+  "name": "@angelia/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@angelia/db": "workspace:*",
+    "bullmq": "^6.9.3"
+  }
+}
