@@ -152,6 +152,10 @@ input[aria-invalid] {
 .signin .endpoint-form__buttons {
   order: 2;
 }
+.signin .endpoint-form__buttons .button {
+  flex: 1 0 auto;
+  padding-inline: var(--space-sm);
+}
 .signin__hint {
   margin-block: var(--space-md) var(--space-lg);
   color: var(--color-muted);
@@ -193,13 +197,21 @@ input[aria-invalid] {
 }
 
 .letter {
-  /* Sizes on the letter follow its own width. */
-  container-type: inline-size;
+  /* It asks for no height of its own: the form comes first, and the letter fits into what is left. */
+  container-type: size;
   overflow: clip;
   display: grid;
-  align-content: center;
+  place-content: center;
+  grid-template-columns: 100%;
   padding: var(--space-xl) clamp(var(--space-lg), 5vw, var(--space-3xl));
   background: url("/1870/city.webp") 60% 0 / cover;
+}
+/* A little less tall than wide, bird included. Sizes on the letter follow its width. */
+.letter__sheet {
+  container-type: inline-size;
+  justify-self: center;
+  display: grid;
+  width: min(100%, 54rem, 100cqh);
 }
 .letter__bird {
   justify-self: end;
@@ -214,8 +226,6 @@ input[aria-invalid] {
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   width: 100%;
-  max-width: 54rem;
-  justify-self: center;
   aspect-ratio: 782 / 500;
   padding: 5cqw 6cqw 4cqw;
   rotate: -2deg;
@@ -223,7 +233,7 @@ input[aria-invalid] {
   box-shadow: 0 24px 40px -12px oklch(from var(--color-ink) l c h / 0.55);
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: clamp(0.75rem, 2.3cqw, 1.375rem);
+  font-size: clamp(0.5rem, 2.3cqw, 1.375rem);
   line-height: 1.3;
 }
 .letter__paper p {
@@ -250,7 +260,7 @@ input[aria-invalid] {
   overflow-wrap: anywhere;
 }
 .letter__to strong {
-  font-size: clamp(1.25rem, 6.4cqw, 3.5rem);
+  font-size: clamp(0.75rem, 6.4cqw, 3.5rem);
   line-height: 1.1;
 }
 .letter__to[data-long="true"] strong {
@@ -258,7 +268,7 @@ input[aria-invalid] {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  font-size: clamp(1rem, 4cqw, 2rem);
+  font-size: clamp(0.625rem, 4cqw, 2rem);
 }
 .letter__foot {
   width: 56%;
@@ -429,11 +439,20 @@ input[aria-invalid] {
 @media (max-width: 60rem) {
   .signin {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
   .signin__panel {
-    gap: var(--space-xl);
-    padding: var(--space-xl) var(--gutter);
+    gap: var(--space-lg);
+    padding: var(--space-lg) var(--gutter);
+  }
+  .signin h1 + p {
+    margin-block: var(--space-xs) var(--space-lg);
+  }
+  .signin .endpoint-form__buttons {
+    flex-direction: row;
+  }
+  .signin__other {
+    padding-top: var(--space-sm);
   }
   .letter {
     padding-block: var(--space-md);
@@ -471,5 +490,39 @@ input[aria-invalid] {
   .empty {
     align-items: flex-start;
     gap: var(--space-lg);
+  }
+}
+/* Little height: the form gets tighter, so that the page still fits without scrolling. */
+@media (max-height: 46rem) {
+  .signin__panel {
+    gap: var(--space-md);
+    padding-block: var(--space-md);
+  }
+  .signin h1 {
+    font-size: 1.75rem;
+  }
+  .signin h1 + p {
+    margin-block: var(--space-xs) var(--space-md);
+    font-size: var(--text-md);
+  }
+  .signin input,
+  .signin form .button,
+  .signin section > .button {
+    min-height: 48px;
+  }
+  .signin .endpoint-form {
+    gap: var(--space-xs);
+  }
+  .signin .endpoint-form__buttons {
+    flex-direction: row;
+  }
+  .signin__other {
+    padding-top: 0;
+  }
+}
+/* No room for a letter that can be read, so only the city is left. */
+@container (max-height: 8rem) {
+  .letter__sheet {
+    visibility: hidden;
   }
 }
