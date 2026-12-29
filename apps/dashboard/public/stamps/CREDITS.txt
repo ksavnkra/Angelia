@@ -1,0 +1,8 @@
+stamp-*.webp
+  The seven values of the large Hermes head, printed in Paris in 1861. Scan by Louis Fanchini, CC0.
+  Cut out and straightened from
+  https://commons.wikimedia.org/wiki/File:Les_7_valeurs_du_tirage_de_Paris_de_la_grosse_t%C3%AAte_d%27Herm%C3%A8s_(1861).png
+
+letter-1873.webp
+  A letter from Syros to Trieste, 1873, with three of these stamps. Public domain. Cropped and turned the right way up from
+  https://commons.wikimedia.org/wiki/File:Large_Hermes_cover_1873.png
