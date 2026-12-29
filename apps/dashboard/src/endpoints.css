@@ -17,6 +17,20 @@
   white-space: nowrap;
 }
 
+/* The city from the start page, below the list and beside the forms, never under a word. */
+.signin::before,
+.workspace::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("/1870/city.webp") 50% 0 / cover;
+  mask-image: linear-gradient(transparent 30%, #000);
+}
+.signin::before {
+  mask-image: linear-gradient(90deg, #000 25%, transparent 50%);
+}
+
 .text-button {
   min-height: 36px;
   padding: 0 var(--space-sm);
@@ -234,6 +248,9 @@ input[aria-invalid] {
   }
   .signin__bird {
     display: none;
+  }
+  .signin::before {
+    mask-image: linear-gradient(transparent 75%, #000);
   }
   .endpoint-form {
     grid-template-columns: minmax(0, 1fr);

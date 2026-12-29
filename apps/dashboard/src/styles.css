@@ -27,6 +27,8 @@
   --color-leaf: oklch(0.81 0.165 118);
   --color-ok: oklch(0.46 0.105 128);
   --color-dead: oklch(0.49 0.19 27);
+  /* The same warning on the dark ground. */
+  --color-alarm: oklch(0.76 0.13 25);
 
   --font-display: "Young Serif", Georgia, serif;
   --font-body: "Instrument Sans", system-ui, sans-serif;

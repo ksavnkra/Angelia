@@ -16,49 +16,30 @@ const RECEIVERS: { bird: BirdName; url: string }[] = [
   { bird: "yellow", url: "stock.example/hooks" },
 ];
 
-interface Delivery {
-  state: State;
-  /** The status code of each attempt. */
-  attempts: number[];
-}
-
 /** What happens after sending: when, to which receiver, and the answer if one came. */
-const SCRIPT: [after: number, receiver: number, state: State, answer?: number][] = [
-  [500, 0, "Delivering"],
-  [600, 1, "Delivering"],
-  [700, 2, "Delivering"],
-  [1500, 0, "Succeeded", 200],
-  [1900, 1, "Retrying", 503],
-  [2300, 2, "Succeeded", 200],
-  [4000, 1, "Delivering"],
-  [5000, 1, "Succeeded", 200],
-];
-
-const FINISHED: Delivery[] = [
-  { state: "Succeeded", attempts: [200] },
-  { state: "Succeeded", attempts: [503, 200] },
-  { state: "Succeeded", attempts: [200] },
+const SCRIPT: { after: number; receiver: number; state: State; answer?: number }[] = [
+  { after: 500, receiver: 0, state: "Delivering" },
+  { after: 600, receiver: 1, state: "Delivering" },
+  { after: 700, receiver: 2, state: "Delivering" },
+  { after: 1500, receiver: 0, state: "Succeeded", answer: 200 },
+  { after: 1900, receiver: 1, state: "Retrying", answer: 503 },
+  { after: 2300, receiver: 2, state: "Succeeded", answer: 200 },
+  { after: 4000, receiver: 1, state: "Delivering" },
+  { after: 5000, receiver: 1, state: "Succeeded", answer: 200 },
 ];
 
 /** One event on its way to three receivers, one of which fails at first. Plays in the browser and sends nothing. */
 export function Demo({ children }: { children: ReactNode }) {
-  const [deliveries, setDeliveries] = useState(FINISHED);
+  /** How much of the script has happened. */
+  const [step, setStep] = useState(SCRIPT.length);
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   function play() {
     // A second click starts over.
     timers.current.forEach(clearTimeout);
-    setDeliveries(RECEIVERS.map(() => ({ state: "Pending", attempts: [] })));
-    timers.current = SCRIPT.map(([after, receiver, state, answer]) =>
-      window.setTimeout(() => {
-        setDeliveries((all) =>
-          all.map((one, i) =>
-            i === receiver ? { state, attempts: answer ? [...one.attempts, answer] : one.attempts } : one,
-          ),
-        );
-      }, after),
-    );
+    setStep(0);
+    timers.current = SCRIPT.map(({ after }, i) => window.setTimeout(() => setStep(i + 1), after));
   }
 
   return (
@@ -76,11 +57,11 @@ export function Demo({ children }: { children: ReactNode }) {
       </div>
       <ul className="demo__receivers">
         {RECEIVERS.map(({ bird, url }, i) => {
-          const { state, attempts } = deliveries[i] as Delivery;
+          const state = SCRIPT.slice(0, step).findLast(({ receiver }) => receiver === i)?.state ?? "Pending";
           return (
             <li key={url} data-state={state}>
               <Bird name={bird} className="demo__bird" />
-              <div>
+              <div className="demo__receiver">
                 <strong>{url}</strong>
                 <span className="demo__state">
                   <span aria-hidden="true">
@@ -88,18 +69,40 @@ export function Demo({ children }: { children: ReactNode }) {
                   </span>
                   {state}
                 </span>
-                <ol aria-label="Attempts">
-                  {attempts.map((status, n) => (
-                    <li key={n}>
-                      Attempt {n + 1} <b data-ok={status === 200}>{status}</b>
-                    </li>
-                  ))}
-                </ol>
               </div>
             </li>
           );
         })}
       </ul>
+      <table className="demo__log">
+        <thead>
+          <tr>
+            <th scope="col">After</th>
+            <th scope="col">Receiver</th>
+            <th scope="col">Attempt</th>
+            <th scope="col">Answer</th>
+            <th scope="col">What follows</th>
+          </tr>
+        </thead>
+        <tbody>
+          {SCRIPT.map(({ after, receiver, answer }, i) => {
+            if (!answer) return null;
+            const before = SCRIPT.slice(0, i).filter((one) => one.receiver === receiver && one.answer).length;
+            return (
+              // Rows still to come keep their place, so the page does not jump.
+              <tr key={after} data-shown={i < step}>
+                <td>{(after / 1000).toFixed(1)} s</td>
+                <td>{RECEIVERS[receiver]?.url}</td>
+                <td>{before + 1}</td>
+                <td>
+                  <b data-ok={answer === 200}>{answer}</b>
+                </td>
+                <td>{answer === 200 ? "Delivered" : "Tries again"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

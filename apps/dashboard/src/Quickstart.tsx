@@ -13,8 +13,12 @@ const STEPS: { title: string; text: string; request: Record<Language, string>; a
   --json '{ "name": "Example Shop" }'`,
       JavaScript: `await fetch(angelia + "/v1/tenants", {
   method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify({ name: "Example Shop" }),
+  headers: {
+    "content-type": "application/json",
+  },
+  body: JSON.stringify({
+    name: "Example Shop",
+  }),
 });`,
     },
     answer: `201 Created
