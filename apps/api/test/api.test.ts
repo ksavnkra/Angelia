@@ -3,7 +3,7 @@ import type { Pool } from "@angelia/db";
 import type { FastifyInstance, InjectOptions } from "fastify";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { buildApp } from "../src/app.ts";
-import { urlProblem } from "../src/endpoints.ts";
+import { inputProblem } from "../src/endpoints.ts";
 
 let db: Pool;
 let app: FastifyInstance;
@@ -110,9 +110,11 @@ test("bad input is refused with a reason", async () => {
   expect((await app.inject({ method: "POST", url: "/v1/tenants", payload: { name: "  " } })).statusCode).toBe(400);
 });
 
-test("plain http is only for development", () => {
-  expect(urlProblem("http://localhost:4000/ok", true)).toBeUndefined();
-  expect(urlProblem("http://localhost:4000/ok", false)).toMatch(/https/);
-  expect(urlProblem("ftp://example.com", true)).toMatch(/https/);
-  expect(urlProblem("https://user:pass@example.com", true)).toMatch(/password/);
+test("a problem with the input is named", () => {
+  expect(inputProblem({ url: "http://localhost:4000/ok" }, true)).toBeUndefined();
+  expect(inputProblem({ url: "http://localhost:4000/ok" }, false)).toMatch(/https/);
+  expect(inputProblem({ url: "ftp://example.com" }, true)).toMatch(/https/);
+  expect(inputProblem({ url: "https://user:pass@example.com" }, true)).toMatch(/password/);
+  expect(inputProblem({ eventTypes: ["order.paid", "Order Paid"] }, true)).toMatch(/"Order Paid"/);
+  expect(inputProblem({ enabled: false }, false)).toBeUndefined();
 });

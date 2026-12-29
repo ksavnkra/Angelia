@@ -14,12 +14,15 @@ export type EndpointInput = Pick<Endpoint, "url" | "eventTypes" | "enabled">;
 
 const COLUMNS = `id, url, event_types as "eventTypes", enabled, created_at as "createdAt"`;
 
-/** What is wrong with the address, or undefined. Where it leads is checked when connecting, because DNS can change. */
-export function urlProblem(value: string, allowHttp: boolean): string | undefined {
+/** What is wrong with the input, or undefined. Where the address leads is checked when connecting, because DNS can change. */
+export function inputProblem({ url: value, eventTypes = [] }: Partial<EndpointInput>, allowHttp: boolean): string | undefined {
+  const type = eventTypes.find((name) => !/^[a-z0-9_]+(\.[a-z0-9_]+)*$/.test(name));
+  if (type !== undefined) return `"${type}" is not an event type. Use lower case letters, digits, _ and dots, as in order.paid`;
+  if (value === undefined) return undefined;
   const url = URL.parse(value);
-  if (!url) return "url must be a full address, such as https://example.com/hooks";
-  if (url.protocol !== "https:" && !(allowHttp && url.protocol === "http:")) return "url must start with https://";
-  if (url.username || url.password) return "url must not contain a user name or password";
+  if (!url) return "The address must be complete, as in https://example.com/hooks";
+  if (url.protocol !== "https:" && !(allowHttp && url.protocol === "http:")) return "The address must start with https://";
+  if (url.username || url.password) return "The address must not contain a user name or password";
   return undefined;
 }
 

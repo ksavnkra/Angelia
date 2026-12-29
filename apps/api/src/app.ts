@@ -6,9 +6,9 @@ import {
   deleteEndpoint,
   getEndpoint,
   getSecret,
+  inputProblem,
   listEndpoints,
   updateEndpoint,
-  urlProblem,
 } from "./endpoints.ts";
 import type { EndpointInput } from "./endpoints.ts";
 import { createTenant, findTenant } from "./tenants.ts";
@@ -32,7 +32,7 @@ const endpointFields = {
     type: "array",
     maxItems: 50,
     uniqueItems: true,
-    items: { type: "string", maxLength: 100, pattern: "^[a-z0-9_]+(\\.[a-z0-9_]+)*$" },
+    items: { type: "string", maxLength: 100 },
   },
   enabled: { type: "boolean" },
 };
@@ -83,7 +83,7 @@ export function buildApp(db: Pool, { allowHttp, logger = false }: AppOptions): F
       { schema: { body: { type: "object", required: ["url"], properties: endpointFields } } },
       async (request, reply) => {
         const { url, eventTypes = [], enabled = true } = request.body;
-        const error = urlProblem(url, allowHttp);
+        const error = inputProblem({ url, eventTypes }, allowHttp);
         if (error) return reply.code(400).send({ error });
         return reply.code(201).send(await createEndpoint(db, request.tenant.id, { url, eventTypes, enabled }));
       },
@@ -98,8 +98,7 @@ export function buildApp(db: Pool, { allowHttp, logger = false }: AppOptions): F
       "/v1/endpoints/:id",
       { schema: { params: byId, body: { type: "object", properties: endpointFields } } },
       async (request, reply) => {
-        const { url } = request.body;
-        const error = url === undefined ? undefined : urlProblem(url, allowHttp);
+        const error = inputProblem(request.body, allowHttp);
         if (error) return reply.code(400).send({ error });
         const endpoint = await updateEndpoint(db, request.tenant.id, request.params.id, request.body);
         return endpoint ?? reply.code(404).send(notFound);
