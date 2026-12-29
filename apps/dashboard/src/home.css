@@ -39,6 +39,8 @@
   mask-image: linear-gradient(100deg, transparent 27%, #000 56%);
 }
 .demo {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
@@ -46,6 +48,72 @@
   max-width: 1424px;
   margin-inline: auto;
   padding-inline: var(--gutter);
+}
+.routes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.routes path {
+  fill: none;
+  stroke: var(--color-surface);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.routes path + path {
+  stroke: var(--color-ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 9;
+}
+.routes [data-state="Succeeded"] path + path {
+  stroke-dasharray: none;
+}
+.routes [data-state="Retrying"] path + path {
+  stroke: var(--color-dead);
+}
+.routes__letter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 32px;
+  border: 2px solid var(--color-ink);
+  border-radius: 6px;
+  background: var(--color-leaf);
+  offset-rotate: 0deg;
+  animation: fly linear both;
+}
+.routes__letter[data-state="Retrying"] {
+  border-color: var(--color-dead);
+  background: var(--color-surface);
+  color: var(--color-dead);
+  animation-name: fly-back;
+}
+@keyframes fly {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes fly-back {
+  from {
+    offset-distance: 100%;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 0%;
+    opacity: 0;
+  }
 }
 .hero__words {
   padding-top: clamp(var(--space-xs), 3vh, var(--space-xl));
@@ -170,12 +238,63 @@
   color: var(--color-ok);
 }
 
+.uses h2,
 .paris h2,
 .quickstart h2,
 .birds h2,
 .questions h2,
 .end h2 {
   font-size: var(--text-section);
+}
+
+.uses {
+  padding-block: var(--space-3xl);
+  background: var(--color-surface);
+}
+.uses__words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-md) var(--space-2xl);
+  margin-bottom: var(--space-xl);
+}
+.uses p {
+  font-size: var(--text-lead);
+  line-height: 1.5;
+}
+.uses table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+}
+.uses thead th {
+  padding-bottom: var(--space-sm);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.uses tbody :is(th, td) {
+  padding: var(--space-md) var(--space-lg) var(--space-md) 0;
+  border-top: 1px solid var(--color-rule);
+}
+.uses tbody th {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  font-weight: 500;
+}
+.uses tbody img {
+  width: 104px;
+  height: 84px;
+  object-fit: contain;
+}
+.uses code {
+  font: 500 1.0625rem / 1.4 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.uses td:last-child {
+  width: 34%;
+  font: 400 var(--text-title) / 1.25 var(--font-display);
 }
 
 .paris {
@@ -480,6 +599,13 @@
   }
 }
 @media (max-width: 60rem) {
+  .routes,
+  .routes__letter {
+    display: none;
+  }
+  .uses__words {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .hero__city {
     object-position: 45% 0;
     mask-image: linear-gradient(transparent 18rem, #000 34rem);
@@ -514,8 +640,33 @@
   }
 }
 @media (max-width: 40rem) {
-  .top nav a:first-child {
+  .top nav a:nth-child(-n + 2) {
     display: none;
+  }
+  /* A row of the table becomes a small card of its own. */
+  .uses thead {
+    display: none;
+  }
+  .uses tr {
+    display: grid;
+    gap: var(--space-xs);
+    padding-block: var(--space-md);
+    border-top: 1px solid var(--color-rule);
+  }
+  .uses tbody tr > :is(th, td):nth-child(n) {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .uses tbody th {
+    gap: var(--space-md);
+  }
+  .uses tbody img {
+    width: 72px;
+    height: 60px;
+  }
+  .uses tbody tr > td:nth-child(n) {
+    padding-left: calc(72px + var(--space-md));
   }
   .demo__receivers > li:nth-child(n) {
     grid-template-columns: 8rem minmax(0, 1fr);

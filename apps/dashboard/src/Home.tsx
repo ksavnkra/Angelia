@@ -4,6 +4,7 @@ import { Flock } from "./Flock.tsx";
 import { MARK_LOOK } from "./looks.ts";
 import { Questions } from "./Questions.tsx";
 import { Quickstart } from "./Quickstart.tsx";
+import { Uses } from "./Uses.tsx";
 import StatusMark from "./vendor/react-bits/StatusMark.tsx";
 import StickerPeel from "./vendor/react-bits/StickerPeel.tsx";
 import "./home.css";
@@ -24,6 +25,7 @@ export default function Home() {
           Angelia
         </a>
         <nav aria-label="Main">
+          <a href="#uses">What it is for</a>
           <a href="#paris">How it works</a>
           <a href="#quickstart">Quickstart</a>
           <a href="#questions">Questions</a>
@@ -50,6 +52,8 @@ export default function Home() {
             </div>
           </Demo>
         </section>
+
+        <Uses />
 
         <section className="paris" id="paris">
           <div className="container">

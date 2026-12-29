@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Bird } from "./Bird.tsx";
 import type { BirdName } from "./Bird.tsx";
 import { MARK_LOOK, SEND_LOOK } from "./looks.ts";
+import { Routes } from "./Routes.tsx";
 import FoldSend from "./vendor/react-bits/FoldSend.tsx";
 import StatusMark from "./vendor/react-bits/StatusMark.tsx";
 
@@ -33,7 +34,6 @@ export function Demo({ children }: { children: ReactNode }) {
   /** How much of the script has happened. */
   const [step, setStep] = useState(SCRIPT.length);
   const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   function play() {
     // A second click starts over.
@@ -42,8 +42,24 @@ export function Demo({ children }: { children: ReactNode }) {
     timers.current = SCRIPT.map(({ after }, i) => window.setTimeout(() => setStep(i + 1), after));
   }
 
+  // Plays once by itself, for those who do not mind things that move.
+  useEffect(() => {
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) timers.current = [window.setTimeout(play, 1200)];
+    return () => timers.current.forEach(clearTimeout);
+  }, []);
+
+  const flights = RECEIVERS.map((_, i) => {
+    const at = SCRIPT.slice(0, step).findLastIndex(({ receiver }) => receiver === i);
+    const now = SCRIPT[at];
+    const next = SCRIPT.slice(at + 1).find(({ receiver }) => receiver === i);
+    // A letter that was turned away comes back faster than it went.
+    const time = now?.state === "Retrying" ? 900 : now && next ? next.after - now.after : 0;
+    return { state: now?.state ?? ("Pending" as const), attempt: at, time };
+  });
+
   return (
     <div className="demo">
+      <Routes flights={flights} />
       {children}
       <div className="demo__event">
         <pre>
@@ -57,7 +73,7 @@ export function Demo({ children }: { children: ReactNode }) {
       </div>
       <ul className="demo__receivers">
         {RECEIVERS.map(({ bird, url }, i) => {
-          const state = SCRIPT.slice(0, step).findLast(({ receiver }) => receiver === i)?.state ?? "Pending";
+          const state = flights[i]?.state ?? "Pending";
           return (
             <li key={url} data-state={state}>
               <Bird name={bird} className="demo__bird" />
