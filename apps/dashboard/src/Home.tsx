@@ -16,7 +16,7 @@ const STEPS = [
   {
     num: "1",
     title: "Create a workspace",
-    text: "The answer holds your API key. It is shown this once.",
+    text: "The answer holds your API key, which is shown only this once.",
     media: (
       <Code>{`POST /v1/tenants
 { "name": "Example Shop" }
@@ -34,29 +34,40 @@ const STEPS = [
   {
     num: "2",
     title: "Add an endpoint",
-    text: "An address of yours, and what it should get.",
+    text: "An address of yours, and the types of event it should get.",
     media: (
       <Code>{`POST /v1/endpoints
 Authorization: Bearer ang_…
 {
-  "url": "https://example.com/hooks",
+  "url": "https://example.com",
   "eventTypes": ["order.paid"]
 }
 
 201 Created
-{ "id": "019e…", "enabled": true, … }`}</Code>
+{
+  "id": "019e…",
+  "enabled": true, …
+}`}</Code>
     ),
   },
   {
     num: "3",
-    title: "Copy its secret",
-    text: "With it, your receiver knows a request is from you.",
+    title: "Post an event",
+    text: "The key makes it safe to send again if you get no answer.",
     media: (
-      <Code>{`GET /v1/endpoints/019e…/secret
+      <Code>{`POST /v1/events
 Authorization: Bearer ang_…
+Idempotency-Key: order-1042
+{
+  "type": "order.paid",
+  "payload": { "order": 1042 }
+}
 
-200 OK
-{ "secret": "whsec_…" }`}</Code>
+202 Accepted
+{
+  "id": "019e…",
+  "deliveries": 1, …
+}`}</Code>
     ),
   },
 ];
@@ -126,8 +137,8 @@ export default function Home() {
 
         <section className="start container" id="start">
           <div className="section-head">
-            <h2>Three requests to a signed endpoint</h2>
-            <p>These work today. Posting events is what gets built next.</p>
+            <h2>Three requests to your first event</h2>
+            <p>These work today. The event is saved and queued, and sending it is what gets built next.</p>
           </div>
           <ProcessRail steps={STEPS} sticky={false} />
         </section>
