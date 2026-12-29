@@ -1,0 +1,15 @@
+Birds
+  Plates from Charles-Lucien Bonaparte, Iconographie des pigeons, Paris, 1857. Public domain.
+  Scans from the Biodiversity Heritage Library, through Wikimedia Commons. Cut out of the paper and made smaller.
+
+  hill.webp      Columba rupestris             https://commons.wikimedia.org/wiki/File:Iconographie_des_pigeons_(Pl._LXXV)_(8100052611).jpg
+  maroon.webp    Treron curvirostra            https://commons.wikimedia.org/wiki/File:Iconographie_des_pigeons_(Pl._VI)_(8100060290).jpg
+  chestnut.webp  Ptilocolpa griseipectus       https://commons.wikimedia.org/wiki/File:Iconographie_des_pigeons_(8100062636).jpg
+  olive.webp     Phalacrotreron crassirostris  https://commons.wikimedia.org/wiki/File:Iconographie_des_pigeons_(Pl._II)_(8100050977).jpg
+  yellow.webp    Phalacrotreron delalandii     https://commons.wikimedia.org/wiki/File:Iconographie_des_pigeons_(Pl._I)_(8100057318).jpg
+
+../1870
+  envelope.webp  Envelope for letters to Paris by carrier pigeon, 1870. Public domain.
+                 https://commons.wikimedia.org/wiki/File:Paris_pigeonpost.jpg
+  dispatch.webp  Coded dispatch, microphotograph by M. de Lafollye, 1870. Public domain.
+                 https://commons.wikimedia.org/wiki/File:M._de_Lafollye_-_Coded_Dispatch_Microphotograph_for_Carrier_Pigeon,_1870_01.jpg
