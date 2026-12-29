@@ -446,38 +446,36 @@
   border: 1px solid var(--color-rule);
   border-radius: var(--radius);
 }
-/* Every bird is in view at any width. Each stands taller than its own colour. */
+/* Every bird is in view at any width, and inside its own box. */
 .flock {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   margin-top: var(--space-xl);
 }
 .flock li {
-  --tile: var(--color-surface);
   display: flex;
   flex-direction: column;
-  padding: 0 clamp(var(--space-md), 1.6vw, var(--space-xl)) var(--space-lg);
-  background: linear-gradient(transparent 26%, var(--tile) 26%);
+  padding: var(--space-xl) clamp(var(--space-md), 1.6vw, var(--space-xl)) var(--space-lg);
+  background: var(--color-surface);
 }
 .flock li:nth-child(1) {
-  --tile: var(--color-leaf);
+  background: var(--color-leaf);
 }
 .flock li:nth-child(3) {
-  --tile: var(--color-ink);
+  background: var(--color-ink);
   color: var(--color-surface);
 }
 .flock li:nth-child(4) {
-  --tile: var(--color-rule);
+  background: var(--color-rule);
 }
 .flock img {
   width: 100%;
-  height: clamp(13rem, 21vw, 26rem);
+  height: clamp(12rem, 17vw, 22rem);
   object-fit: contain;
-  object-position: 50% 100%;
   transition: transform 400ms var(--ease-out);
 }
 .flock li:hover img {
-  transform: translateY(-12px) rotate(-2deg);
+  transform: translateY(-6px);
 }
 .flock strong {
   margin-top: var(--space-lg);
