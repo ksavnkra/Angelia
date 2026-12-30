@@ -1,0 +1,59 @@
+# On top of compose.yaml:
+# docker compose -f compose.yaml -f compose.production.yaml up -d --build
+x-program: &program
+  build: { context: ., dockerfile: deploy/Dockerfile, target: server }
+  restart: unless-stopped
+  logging: &logging
+    driver: json-file
+    # The oldest lines go, so that the log cannot fill the disk.
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  web:
+    build: { context: ., dockerfile: deploy/Dockerfile, target: web }
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set the domain in .env}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      # The certificates. Asking for new ones on every start would run into Let's Encrypt's limits.
+      - caddy:/data
+    depends_on: [api]
+    logging: *logging
+
+  api:
+    <<: *program
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3002
+      DATABASE_URL: postgres://angelia:${POSTGRES_PASSWORD}@postgres:5432/angelia
+      WEB_ORIGIN: ${WEB_ORIGIN:-}
+      EVENTS_PER_MINUTE: ${EVENTS_PER_MINUTE:-600}
+      WORKSPACES_PER_HOUR: ${WORKSPACES_PER_HOUR:-10}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  worker:
+    <<: *program
+    command: ["node", "apps/worker/src/index.ts"]
+    # Longer than an attempt can take, so that a stop waits for the ones under way.
+    stop_grace_period: 20s
+    environment:
+      DATABASE_URL: postgres://angelia:${POSTGRES_PASSWORD}@postgres:5432/angelia
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  postgres:
+    restart: unless-stopped
+    ports: !reset []
+
+  redis:
+    restart: unless-stopped
+    ports: !reset []
+
+volumes:
+  caddy:

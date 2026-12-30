@@ -26,3 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm failures
+      - run: docker compose -f compose.yaml -f compose.production.yaml build
+        env:
+          DOMAIN: localhost
