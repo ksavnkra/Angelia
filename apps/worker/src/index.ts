@@ -1,6 +1,7 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import { connect, migrate } from "@angelia/db";
+import { Worker } from "bullmq";
 import { Redis } from "ioredis";
+import { deliver } from "./deliver.ts";
 import { openQueue, relay } from "./relay.ts";
 
 const { DATABASE_URL, REDIS_URL } = process.env;
@@ -14,6 +15,23 @@ const redis = new Redis(REDIS_URL, { enableOfflineQueue: false });
 const queue = openQueue(redis);
 queue.on("error", (error) => console.error("queue", error.message));
 
+// Mostly waiting for answers, so one process can have many under way.
+const worker = new Worker("deliveries", (job) => deliver(db, job.id as string), {
+  connection: { url: REDIS_URL, maxRetriesPerRequest: null },
+  concurrency: 500,
+});
+worker.on("error", (error) => console.error("worker", error.message));
+worker.on("failed", (job, error) => console.error("delivery", job?.id, error.message));
+
+let wake = () => {};
+const rest = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+    wake = resolve;
+  });
+// A finished delivery makes room for the next one to the same endpoint.
+worker.on("completed", () => wake());
+
 let stopping = false;
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
@@ -21,16 +39,17 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   });
 }
 
-// Nothing takes jobs from the queue yet: sending comes with milestone 3.
-console.log("relay ready");
+console.log("worker ready");
 while (!stopping) {
   try {
-    if ((await relay(db, queue)) === 0) await sleep(200);
+    if ((await relay(db, queue)) === 0) await rest(200);
   } catch (error) {
     console.error("relay", (error as Error).message);
-    await sleep(1000);
+    await rest(1000);
   }
 }
+// Waits for the deliveries under way.
+await worker.close();
 await queue.close();
 redis.disconnect();
 await db.end();

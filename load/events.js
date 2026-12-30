@@ -11,7 +11,7 @@ export function setup() {
   const json = { "content-type": "application/json" };
   const { apiKey } = http.post(`${api}/v1/tenants`, JSON.stringify({ name: "Load test" }), { headers: json }).json();
   const headers = { ...json, authorization: `Bearer ${apiKey}` };
-  for (const path of ["ok", "ok?second"]) {
+  for (const path of ["ok/1", "ok/2"]) {
     http.post(`${api}/v1/endpoints`, JSON.stringify({ url: `http://localhost:4000/${path}` }), { headers });
   }
   return headers;
