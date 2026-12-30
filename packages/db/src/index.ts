@@ -1,4 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
+import { logger } from "@angelia/log";
 import { Pool } from "pg";
 
 export type { Pool } from "pg";
@@ -7,7 +8,7 @@ export function connect(connectionString: string | undefined): Pool {
   if (!connectionString) throw new Error("DATABASE_URL must be set. Copy .env.example to .env.");
   const db = new Pool({ connectionString });
   // An idle client losing its connection is emitted here, and would otherwise end the process.
-  db.on("error", (error) => console.error("postgres connection lost", error.message));
+  db.on("error", (error) => logger("db").error("connection lost", { error: error.message }));
   return db;
 }
 

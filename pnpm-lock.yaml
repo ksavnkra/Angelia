@@ -261,6 +261,9 @@ importers:
       '@angelia/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@angelia/log':
+        specifier: workspace:*
+        version: link:../../packages/log
       bullmq:
         specifier: ^6.9.3
         version: 6.9.3(ioredis@6.2.0)(pg@8.23.1)
@@ -270,6 +273,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@angelia/log':
+        specifier: workspace:*
+        version: link:../log
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -277,6 +283,8 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
+
+  packages/log: {}
 
 packages:
 
