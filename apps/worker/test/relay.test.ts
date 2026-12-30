@@ -3,20 +3,20 @@ import type { Pool } from "@angelia/db";
 import type { Queue } from "bullmq";
 import { Redis } from "ioredis";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { openQueue, relay } from "../src/relay.ts";
+import { openQueue, PER_ENDPOINT, relay } from "../src/relay.ts";
 
 let db: Pool;
 let redis: Redis;
 let queue: Queue;
 
-/** Saves events the way the API does: with a delivery each, for one endpoint. */
-async function saveDeliveries(count: number): Promise<string[]> {
+/** Saves events the way the API does: with a delivery each to every one of the endpoints. */
+async function saveDeliveries(count: number, endpoints = 1): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
     `with tenant as (insert into tenants (name) values ('Test') returning id),
-          endpoint as (insert into endpoints (tenant_id, url, secret) select id, 'https://example.com', 's' from tenant returning id),
+          endpoint as (insert into endpoints (tenant_id, url, secret) select id, 'https://example.com', 's' from tenant, generate_series(1, $2) returning id),
           event as (insert into events (tenant_id, type, payload) select id, 'a', '{}' from tenant, generate_series(1, $1) returning id)
      insert into deliveries (event_id, endpoint_id) select event.id, endpoint.id from event, endpoint returning id`,
-    [count],
+    [count, endpoints],
   );
   return rows.map((row) => row.id).sort();
 }
@@ -40,7 +40,7 @@ beforeAll(async () => {
   await queue.waitUntilReady();
 });
 beforeEach(async () => {
-  await db.query("delete from deliveries");
+  await db.query("delete from tenants");
   await redis.flushdb();
 });
 afterAll(async () => {
@@ -57,7 +57,7 @@ test("each delivery is queued once", async () => {
 });
 
 test("relays running side by side do not take the same delivery", async () => {
-  const ids = await saveDeliveries(2000);
+  const ids = await saveDeliveries(5, 400);
   const totals = await Promise.all([relayAll(), relayAll(), relayAll()]);
   expect(totals.reduce((a, b) => a + b)).toBe(2000);
   expect(await queued()).toEqual(ids);
@@ -79,6 +79,38 @@ test("offering a delivery that is still queued changes nothing", async () => {
   await aMinutePasses();
   expect(await relayAll()).toBe(3);
   expect(await queued()).toEqual(ids);
+});
+
+test("an endpoint has a limited number under way, and does not hold up another", async () => {
+  await saveDeliveries(PER_ENDPOINT + 5);
+  const others = await saveDeliveries(3);
+  expect(await relayAll()).toBe(PER_ENDPOINT + 3);
+  expect(await queued()).toEqual(expect.arrayContaining(others));
+  // Being sent still counts, and being finished no longer does.
+  await db.query("update deliveries set state = 'delivering' where enqueue_at > now()");
+  expect(await relayAll()).toBe(0);
+  await db.query("update deliveries set state = 'succeeded' where id in (select id from deliveries where state = 'delivering' limit 2)");
+  const { rows } = await db.query("select count(*)::int as free from deliveries where state = 'succeeded' and not id = any($1)", [others]);
+  expect(await relayAll()).toBe(rows[0].free);
+});
+
+test("what a crashed worker had taken is offered again after a minute", async () => {
+  await saveDeliveries(1);
+  await relayAll();
+  await redis.flushdb();
+  await db.query("update deliveries set state = 'delivering'");
+  expect(await relayAll()).toBe(0);
+  await aMinutePasses();
+  expect(await relayAll()).toBe(1);
+  expect((await db.query("select state from deliveries")).rows).toEqual([{ state: "pending" }]);
+});
+
+test("a paused endpoint gets nothing until it receives again", async () => {
+  await saveDeliveries(2);
+  await db.query("update endpoints set enabled = false");
+  expect(await relayAll()).toBe(0);
+  await db.query("update endpoints set enabled = true");
+  expect(await relayAll()).toBe(2);
 });
 
 test("a finished delivery is not offered again", async () => {

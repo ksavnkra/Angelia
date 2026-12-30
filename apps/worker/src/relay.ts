@@ -3,6 +3,7 @@ import { Queue } from "bullmq";
 import type { Redis } from "ioredis";
 
 const BATCH = 500;
+export const PER_ENDPOINT = 10;
 
 export const openQueue = (connection: Redis) =>
   new Queue("deliveries", {
@@ -14,18 +15,31 @@ export const openQueue = (connection: Redis) =>
 /**
  * Moves one batch of due deliveries from Postgres to the queue, and returns how many.
  *
- * Each is offered again a minute later if it is still pending, which brings back whatever Redis lost.
- * If Redis still has it, nothing happens, because the job carries the delivery's ID.
+ * No more than PER_ENDPOINT of one endpoint are in the queue or being sent at a time. So a slow one holds up only itself.
+ *
+ * Each is offered again a minute later if nothing came of it, which brings back what Redis lost, and what a worker
+ * had taken when it crashed. If Redis still has it, nothing happens, because the job carries the delivery's ID.
  */
 export async function relay(db: Pool, queue: Queue): Promise<number> {
   const { rows } = await db.query<{ id: string }>(
     // An array, because Postgres may run a plain "in (select … limit)" more than once and claim too many.
-    `update deliveries set enqueue_at = now() + interval '1 minute'
+    // shortcut: looks at every endpoint on each round, 6 ms for 1,000 and 70 for 10,000. Keep a list of those with work by then.
+    `update deliveries set state = 'pending', enqueue_at = now() + interval '1 minute'
      where id = any(array(
-       select id from deliveries where state = 'pending' and enqueue_at <= now()
-       order by enqueue_at limit $1 for update skip locked
+       select due.id from endpoints, lateral (
+         select id, enqueue_at from deliveries
+         where endpoint_id = endpoints.id and state in ('pending', 'delivering') and enqueue_at <= now()
+         order by enqueue_at
+         limit greatest(0, $2 - (
+           select count(*) from deliveries
+           where endpoint_id = endpoints.id and state in ('pending', 'delivering') and enqueue_at > now()
+         ))
+         for update skip locked
+       ) due
+       where enabled or secret is null
+       order by due.enqueue_at limit $1
      )) returning id`,
-    [BATCH],
+    [BATCH, PER_ENDPOINT],
   );
   if (rows.length === 0) return 0;
   try {
