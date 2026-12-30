@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Pool } from "@angelia/db";
+import { refuse } from "./refuse.ts";
 
 export interface Endpoint {
   id: string;
@@ -14,6 +15,15 @@ export interface Endpoint {
 
 export type EndpointInput = Pick<Endpoint, "url" | "eventTypes" | "enabled">;
 
+/** What its requests are signed with. */
+export interface Secret {
+  secret: string;
+  /** Until then, the one before signs as well. */
+  oldUntil: string | null;
+}
+
+const MOST = 50;
+const newSecret = () => `whsec_${randomBytes(32).toString("base64url")}`;
 const COLUMNS = `id, url, event_types as "eventTypes", enabled, open_until is not null as failing, created_at as "createdAt"`;
 
 /** What is wrong with the input, or undefined. Where the address leads is checked when connecting, because DNS can change. */
@@ -28,7 +38,6 @@ export function inputProblem({ url: value, eventTypes = [] }: Partial<EndpointIn
   return undefined;
 }
 
-// shortcut: returns every endpoint at once, add paging when a tenant can have hundreds.
 export async function listEndpoints(db: Pool, tenantId: string): Promise<Endpoint[]> {
   const { rows } = await db.query<Endpoint>(
     `select ${COLUMNS} from endpoints where tenant_id = $1 and deleted_at is null order by id desc`,
@@ -45,21 +54,34 @@ export async function getEndpoint(db: Pool, tenantId: string, id: string): Promi
   return rows[0];
 }
 
-export async function getSecret(db: Pool, tenantId: string, id: string): Promise<string | undefined> {
-  const { rows } = await db.query<{ secret: string }>(
-    "select secret from endpoints where tenant_id = $1 and id = $2 and deleted_at is null",
+export async function getSecret(db: Pool, tenantId: string, id: string): Promise<Secret | undefined> {
+  const { rows } = await db.query<Secret>(
+    `select secret, case when old_secret_until > now() then old_secret_until end as "oldUntil"
+     from endpoints where tenant_id = $1 and id = $2 and deleted_at is null`,
     [tenantId, id],
   );
-  return rows[0]?.secret;
+  return rows[0];
+}
+
+/** Makes a new secret. The one before signs as well for a day, and whatever was before that is gone. */
+export async function rotateSecret(db: Pool, tenantId: string, id: string): Promise<Secret | undefined> {
+  const { rows } = await db.query<Secret>(
+    `update endpoints set secret = $3, old_secret = secret, old_secret_until = now() + interval '1 day'
+     where tenant_id = $1 and id = $2 and deleted_at is null returning secret, old_secret_until as "oldUntil"`,
+    [tenantId, id, newSecret()],
+  );
+  return rows[0];
 }
 
 export async function createEndpoint(db: Pool, tenantId: string, input: EndpointInput): Promise<Endpoint> {
   const { rows } = await db.query<Endpoint>(
     `insert into endpoints (tenant_id, url, event_types, enabled, secret)
-     values ($1, $2, $3, $4, $5) returning ${COLUMNS}`,
-    [tenantId, input.url, input.eventTypes, input.enabled, `whsec_${randomBytes(32).toString("base64url")}`],
+     select $1, $2, $3, $4, $5 where (select count(*) from endpoints where tenant_id = $1 and deleted_at is null) < $6
+     returning ${COLUMNS}`,
+    [tenantId, input.url, input.eventTypes, input.enabled, newSecret(), MOST],
   );
-  return rows[0] as Endpoint;
+  if (!rows[0]) throw refuse(409, `A workspace can have ${MOST} endpoints. Delete one first`);
+  return rows[0];
 }
 
 export async function updateEndpoint(
@@ -84,7 +106,7 @@ export async function updateEndpoint(
 
 export async function deleteEndpoint(db: Pool, tenantId: string, id: string): Promise<boolean> {
   const { rowCount } = await db.query(
-    `update endpoints set deleted_at = now(), secret = null, open_until = null
+    `update endpoints set deleted_at = now(), secret = null, old_secret = null, open_until = null
      where tenant_id = $1 and id = $2 and deleted_at is null`,
     [tenantId, id],
   );

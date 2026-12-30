@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./endpoints": "./src/endpoints.ts"
+    "./endpoints": "./src/endpoints.ts",
+    "./events": "./src/events.ts"
   },
   "scripts": {
     "dev": "node --env-file=../../.env --watch src/index.ts",
