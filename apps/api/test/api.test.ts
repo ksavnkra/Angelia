@@ -80,6 +80,15 @@ test("an endpoint can be created, read, changed and deleted", async () => {
   expect(rows[0].deleted_at).not.toBeNull();
 });
 
+test("an endpoint that keeps failing says so, and starts afresh when it is changed", async () => {
+  const { id, failing } = (await call("POST", "/v1/endpoints", { url: "https://example.com/hooks" })).json();
+  expect(failing).toBe(false);
+  await db.query("update endpoints set failures = 12, open_until = now() where id = $1", [id]);
+  expect((await call("GET", "/v1/endpoints")).json()).toMatchObject([{ id, failing: true }]);
+  expect((await call("PATCH", `/v1/endpoints/${id}`, { url: "https://example.com/new" })).json()).toMatchObject({ failing: false });
+  expect((await db.query("select failures from endpoints where id = $1", [id])).rows).toEqual([{ failures: 0 }]);
+});
+
 test("a tenant cannot reach the endpoint of another", async () => {
   const { id } = (await call("POST", "/v1/endpoints", { url: "https://example.com/hooks" })).json();
   const other = await newTenant();

@@ -11,6 +11,11 @@ const QUESTIONS = [
     answer: "Any 2xx answer. A redirect is not followed, and no answer in time is a failure.",
   },
   {
+    question: "What happens while my server is down?",
+    answer:
+      "Angelia tries an event up to 10 times, with waits that grow from seconds to hours. After ten failures in a row it checks your address once a minute, and the other events wait. When you answer again, they arrive. After three days it gives up.",
+  },
+  {
     question: "Why is my API key shown only once?",
     answer: "Angelia keeps a SHA-256 hash of it, which is enough to recognise the key and useless to anyone who steals the database.",
   },

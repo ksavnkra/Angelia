@@ -130,7 +130,7 @@ export function Quickstart() {
         ))}
       </ol>
       <p className="quickstart__note">
-        All three work today, and the event goes out to your endpoint, signed. Trying again after a failure is what gets built next.
+        All three work today. The event goes out to your endpoint, signed, and again if it fails.
       </p>
     </section>
   );

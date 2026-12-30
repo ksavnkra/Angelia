@@ -386,6 +386,9 @@ input[aria-invalid] {
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
+.endpoint__what .endpoint__failing {
+  color: var(--color-dead);
+}
 .endpoint .squish-switch-root {
   gap: var(--space-xs);
   font-size: var(--text-sm);

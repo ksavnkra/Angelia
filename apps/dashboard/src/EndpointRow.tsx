@@ -18,7 +18,7 @@ interface Props {
 export function EndpointRow({ endpoint, api, onChange, onRemove, onError }: Props) {
   const [editing, setEditing] = useState(false);
   const [secret, setSecret] = useState<string>();
-  const { id, url, eventTypes, enabled } = endpoint;
+  const { id, url, eventTypes, enabled, failing } = endpoint;
 
   const save = async (change: Partial<EndpointInput>) => onChange(await api.update(id, change));
 
@@ -36,6 +36,9 @@ export function EndpointRow({ endpoint, api, onChange, onRemove, onError }: Prop
       <div className="endpoint__what">
         <strong>{url}</strong>
         <span>{eventTypes.length ? eventTypes.join(", ") : "All event types"}</span>
+        {enabled && failing && (
+          <span className="endpoint__failing">Keeps failing. Tried once a minute until it answers with 2xx</span>
+        )}
       </div>
       <SquishSwitch
         {...SWITCH_LOOK}

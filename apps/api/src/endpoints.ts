@@ -7,12 +7,14 @@ export interface Endpoint {
   /** Empty means every type. */
   eventTypes: string[];
   enabled: boolean;
+  /** Too many failures in a row. Until one succeeds, it is tried once a minute. */
+  failing: boolean;
   createdAt: string;
 }
 
 export type EndpointInput = Pick<Endpoint, "url" | "eventTypes" | "enabled">;
 
-const COLUMNS = `id, url, event_types as "eventTypes", enabled, created_at as "createdAt"`;
+const COLUMNS = `id, url, event_types as "eventTypes", enabled, open_until is not null as failing, created_at as "createdAt"`;
 
 /** What is wrong with the input, or undefined. Where the address leads is checked when connecting, because DNS can change. */
 export function inputProblem({ url: value, eventTypes = [] }: Partial<EndpointInput>, allowHttp: boolean): string | undefined {
@@ -70,7 +72,10 @@ export async function updateEndpoint(
     `update endpoints set
        url = coalesce($3, url),
        event_types = coalesce($4, event_types),
-       enabled = coalesce($5, enabled)
+       enabled = coalesce($5, enabled),
+       -- Whoever changes it has probably repaired it, so it starts afresh.
+       failures = 0,
+       open_until = null
      where tenant_id = $1 and id = $2 and deleted_at is null returning ${COLUMNS}`,
     [tenantId, id, change.url, change.eventTypes, change.enabled],
   );
@@ -79,7 +84,7 @@ export async function updateEndpoint(
 
 export async function deleteEndpoint(db: Pool, tenantId: string, id: string): Promise<boolean> {
   const { rowCount } = await db.query(
-    `update endpoints set deleted_at = now(), secret = null
+    `update endpoints set deleted_at = now(), secret = null, open_until = null
      where tenant_id = $1 and id = $2 and deleted_at is null`,
     [tenantId, id],
   );
