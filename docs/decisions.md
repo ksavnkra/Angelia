@@ -24,7 +24,7 @@ What was chosen, why, and what it costs.
 
 ## Endpoints
 
-**An address is checked for its form when saved, and not for where it leads.** A name can point somewhere harmless today and to `169.254.169.254` tomorrow. The check that counts is on the IP address being connected to, and comes with milestone 6. Until sending is built, nothing connects at all.
+**An address is checked for its form when saved, and not for where it leads.** A name can point somewhere harmless today and to `169.254.169.254` tomorrow. The check that counts is on the IP address being connected to, and comes with milestone 6. Until then the worker connects to any address it is given, also inside its own network, so it must not be public.
 
 **Anyone can create a workspace.** Something has to hand out the first key, and this keeps trying it simple. The cost: it needs a rate limit before the service is public.
 
@@ -36,11 +36,33 @@ What was chosen, why, and what it costs.
 
 **Several relays can run at once.** `for update skip locked` lets each take rows the others have not. Rows are claimed and committed before Redis is called, so no transaction stays open while waiting for the network.
 
-**A pending delivery is offered to the queue again every minute.** The relay does not try to find out whether Redis lost something. It offers the job again, and since the job has the delivery's ID, BullMQ ignores it if it is still there. This covers a crash between claiming and queueing, an emptied Redis, and a Redis that lost only its last second. The cost: with a large backlog, the same rows are offered every minute for nothing. It also means that a job can run twice, which is one reason delivery is at least once.
+**A pending delivery is offered to the queue again every minute.** The relay does not try to find out whether Redis lost something. It offers the job again, and since the job has the delivery's ID, BullMQ ignores it if it is still there. This covers a crash between claiming and queueing, an emptied Redis, and a Redis that lost only its last second. The cost: a job can run twice, so the worker asks Postgres before it sends.
 
 **The API does not know about Redis.** So it accepts events while Redis is down. The price is that a request cannot say whether its event was queued, only that it is saved.
 
-**The endpoints are chosen when the event is posted.** An endpoint added later, or paused at that moment, does not get the event. The alternative, choosing them when sending, would make "who should have got this?" impossible to answer afterwards. The cost: a paused endpoint misses events and does not catch up by itself.
+**The endpoints are chosen when the event is posted.** An endpoint added later, or paused at that moment, does not get the event. The alternative, choosing them when sending, would make "who should have got this?" impossible to answer afterwards. The cost: a paused endpoint misses the events posted meanwhile. What was accepted for it before the pause waits, and goes out when it receives again.
+
+## Sending
+
+**Postgres decides who sends, not the queue.** A worker takes a delivery by turning it from `pending` to `delivering`, which only one can do. A second job for the same delivery finds nothing to take. BullMQ has locks of its own, but they are gone when Redis is.
+
+**A delivery is taken for one minute.** A worker that crashes leaves it at `delivering`, and after that minute the relay offers it again. A send ends after 15 seconds at the latest, so a healthy worker is never overtaken. The cost: the event may have arrived just before the crash, and then arrives twice. That cannot be avoided, because the answer and the record of it are on two machines. This is why delivery is at least once and says so.
+
+**The attempt is recorded before the request goes out, and completed after it.** If the worker dies in between, the record shows an attempt without an end, which explains a duplicate at the receiver. The cost: two writes for each attempt.
+
+**At most 10 deliveries to one endpoint are under way, and the relay sees to it.** The queue is first come, first served. If everything went in, a slow endpoint with a long line would take every place in the worker. So the line stays in Postgres, and only what can be sent now goes to Redis. BullMQ can limit groups of jobs, but only in its paid edition. The cost: the relay looks at every endpoint on each round, which I measured at 6 ms for 1,000 and 70 ms for 10,000. With several workers starting a round at the same instant, an endpoint can briefly get more than 10.
+
+**The body carries the ID, type and time, and not only the payload.** The signature covers the body. In a header, the ID could be changed by someone who sends a recorded request again, and the receiver would take it for a new event. The body is put together as text, so the payload keeps every digit and space.
+
+**The signature covers the time as well.** Without it, a recorded request would be valid for ever. The header has the form that Stripe uses, `t=…,v1=…`, with room for a second `v1`, which rotating secrets will need.
+
+**Node's own `https` sends, not `fetch`.** It does not follow redirects, it tells when the connection stands, so connecting has a limit of its own (5 seconds), and it lets me check the IP address before connecting, which milestone 6 needs. With `fetch` the last two need another package. The cost: more lines, about the timeouts above all.
+
+**Every attempt opens a new connection.** A kept one can be closed by the receiver at the moment it is used again, and that looks like a failure which is nobody's fault. The cost: a TLS handshake for each delivery.
+
+**The status decides, and at most 4 KB of the answer are kept.** Once a 2xx has arrived, the receiver has the event, even if the rest of its answer never comes. Reading stops at the limit, so an endless answer costs nothing.
+
+**Until milestone 4 a delivery that fails is `dead`.** With one attempt, that is what out of attempts means, and no delivery is left without an end.
 
 ## Idempotency
 
@@ -64,7 +86,7 @@ What was chosen, why, and what it costs.
 
 **Every endpoint gets a bird, chosen by its ID.** In a list of similar addresses a picture is found faster than a line of text. It is worked out from the ID and not stored, so it needs no column. The cost: there are only five birds, so two endpoints can share one. A paused endpoint's bird turns grey, always next to the word, so nobody depends on the colour.
 
-**The start page plays a delivery instead of describing one.** One of three receivers fails, and is tried again. It runs in the browser and says so, since sending is not built yet. It starts out finished, plays once by itself, and does neither for a visitor who asked for less motion: they start it with the button, and see the states change without the flying letters.
+**The start page plays a delivery instead of describing one.** One of three receivers fails, and is tried again. It runs in the browser and says so. A real one would need a workspace and a receiver first. It starts out finished, plays once by itself, and does neither for a visitor who asked for less motion: they start it with the button, and see the states change without the flying letters.
 
 **Nothing waits for scrolling to appear.** An earlier quickstart revealed each step when a marker reached it, and the last one came after the reader had passed. All three requests are now simply there.
 
