@@ -60,10 +60,10 @@ test("one address can create only so many workspaces", async () => {
   expect([await create("9.9.9.9"), await create("9.9.9.9"), await create("9.9.9.9"), await create("8.8.4.4")]).toEqual([201, 201, 429, 201]);
 });
 
-test("a workspace can have 50 endpoints", async () => {
+test("a workspace can have 20 endpoints", async () => {
   const { call } = await start();
   const add = () => call("POST", "/v1/endpoints", { url: "https://example.com/hooks" });
-  for (let i = 0; i < 50; i++) expect((await add()).statusCode).toBe(201);
+  for (let i = 0; i < 20; i++) expect((await add()).statusCode).toBe(201);
   expect((await add()).statusCode).toBe(409);
   const [{ id }] = (await call("GET", "/v1/endpoints")).json();
   await call("DELETE", `/v1/endpoints/${id}`);

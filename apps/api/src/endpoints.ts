@@ -22,7 +22,8 @@ export interface Secret {
   oldUntil: string | null;
 }
 
-const MOST = 50;
+/** Every event goes to all of them, so without a limit one request could set off thousands. */
+const MOST = 20;
 const newSecret = () => `whsec_${randomBytes(32).toString("base64url")}`;
 const COLUMNS = `id, url, event_types as "eventTypes", enabled, open_until is not null as failing, created_at as "createdAt"`;
 
