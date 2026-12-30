@@ -286,6 +286,8 @@ importers:
 
   packages/log: {}
 
+  packages/verify: {}
+
 packages:
 
   '@cacheable/memory@2.2.2':

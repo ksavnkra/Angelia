@@ -1,5 +1,6 @@
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { signature } from "../apps/worker/src/send.ts";
 import { receiver } from "./server.ts";
 
 let base: string;
@@ -23,4 +24,12 @@ test("answers as the path says", async () => {
 
 test("hangs without an answer", async () => {
   await expect(fetch(`${base}/hang`, { signal: AbortSignal.timeout(200) })).rejects.toThrow(/timeout/);
+});
+
+test("checks the signature if it knows the secret", async () => {
+  vi.stubEnv("ANGELIA_SECRET", "whsec_a");
+  const post = (headers: Record<string, string>) => fetch(`${base}/ok`, { method: "POST", body: "{}", headers });
+  expect((await post({ "angelia-signature": signature(["whsec_a"], "{}") })).status).toBe(200);
+  expect((await post({})).status).toBe(400);
+  vi.unstubAllEnvs();
 });
