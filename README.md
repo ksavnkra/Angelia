@@ -4,6 +4,8 @@ A webhook delivery service. Your app posts an event once, and Angelia sends it t
 
 Angelia was the Greek spirit of messages, a daughter of Hermes.
 
+It is live at [angelia.n4kr4.in](https://angelia.n4kr4.in). The server behind it sleeps while nobody is there. Opening the page wakes it, which takes about a minute.
+
 ![The start page: one event on its way to three receivers, over an engraving of Paris under siege. One has it, one turned it away and gets it again, and to the third it is still flying](docs/start.webp)
 
 ## What it does
