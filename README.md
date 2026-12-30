@@ -198,6 +198,8 @@ The page is only files, so it can live somewhere that is always on, while the ma
 - `VITE_SERVER_URL`: the address of the machine, such as `https://angelia-live.example.com`. On the machine, set `DOMAIN` to that name and `WEB_ORIGIN` to the address of the page.
 - `VITE_WAKE_URL`: an address that turns the machine on when it receives a `POST`. It answers `{"state": "starting"}`, or `resting` or `busy` if it will not. Leave it out if the machine is always on.
 
+The server only answers the page at `WEB_ORIGIN`, so [vercel.json](vercel.json) sends visitors from Vercel's own addresses there. Change the name in it to yours.
+
 What was accepted before the machine went to sleep goes out when it is back.
 
 ## Credits

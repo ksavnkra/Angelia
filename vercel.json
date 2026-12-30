@@ -3,6 +3,14 @@
   "framework": null,
   "buildCommand": "pnpm build",
   "outputDirectory": "apps/dashboard/dist",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }],
+      "destination": "https://angelia.n4kr4.in/$1",
+      "permanent": false
+    }
+  ],
   "rewrites": [{ "source": "/((?!assets/|birds/|1870/|fonts/).*)", "destination": "/index.html" }],
   "headers": [
     {
