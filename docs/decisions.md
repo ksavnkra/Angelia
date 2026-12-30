@@ -18,15 +18,15 @@ What was chosen, why, and what it costs.
 
 **Signing secrets are stored readable.** An HMAC needs the secret itself, so a hash would not do. They stay out of the endpoint objects and have a route of their own, which is answered with `no-store`. The cost: whoever reads the database can sign as Angelia. Encrypting them with a key from the environment would help against a stolen backup, though not against a taken-over server.
 
-**The dashboard keeps the API key in `localStorage`.** It is a client of the public API like any other, and needs no sessions. The cost: a script injected into the page could read the key. A cookie that scripts cannot read would need a login, and there are no users yet.
+**The dashboard keeps the API key in `localStorage`.** It is a client of the public API like any other, and needs no sessions. The cost: a script injected into the page could read the key, so a content security policy allows only scripts from the page itself. A cookie that scripts cannot read would need a login, and there are no users yet.
 
 **Another tenant's endpoint answers 404, not 403.** Every query carries the tenant's ID, so there is no separate check to forget, and the answer does not reveal that the ID exists.
 
 ## Endpoints
 
-**An address is checked for its form when saved, and not for where it leads.** A name can point somewhere harmless today and to `169.254.169.254` tomorrow. The check that counts is on the IP address being connected to, and comes with milestone 6. Until then the worker connects to any address it is given, also inside its own network, so it must not be public.
+**An address is checked for its form when saved, and not for where it leads.** A name can point somewhere harmless today and to `169.254.169.254` tomorrow. The check that counts is on the IP address being connected to, see [Addresses that are not public](#addresses-that-are-not-public). The cost: a mistake such as `https://localhost` is saved, and shows only in the first attempt.
 
-**Anyone can create a workspace.** Something has to hand out the first key, and this keeps trying it simple. The cost: it needs a rate limit before the service is public.
+**Anyone can create a workspace.** Something has to hand out the first key, and this keeps trying it simple. The cost: strangers can use it to send requests, so there are [limits](#limits).
 
 ## Taking events
 
@@ -54,9 +54,9 @@ What was chosen, why, and what it costs.
 
 **The body carries the ID, type and time, and not only the payload.** The signature covers the body. In a header, the ID could be changed by someone who sends a recorded request again, and the receiver would take it for a new event. The body is put together as text, so the payload keeps every digit and space.
 
-**The signature covers the time as well.** Without it, a recorded request would be valid for ever. The header has the form that Stripe uses, `t=…,v1=…`, with room for a second `v1`, which rotating secrets will need.
+**The signature covers the time as well.** Without it, a recorded request would be valid for ever. The header has the form that Stripe uses, `t=…,v1=…`, with room for a second `v1`, which changing a secret needs.
 
-**Node's own `https` sends, not `fetch`.** It does not follow redirects, it tells when the connection stands, so connecting has a limit of its own (5 seconds), and it lets me check the IP address before connecting, which milestone 6 needs. With `fetch` the last two need another package. The cost: more lines, about the timeouts above all.
+**Node's own `https` sends, not `fetch`.** It does not follow redirects, it tells when the connection stands, so connecting has a limit of its own (5 seconds), and it lets me check the IP address before connecting. With `fetch` the last two need another package. The cost: more lines, about the timeouts above all.
 
 **Every attempt opens a new connection.** A kept one can be closed by the receiver at the moment it is used again, and that looks like a failure which is nobody's fault. The cost: a TLS handshake for each delivery.
 
@@ -74,9 +74,57 @@ What was chosen, why, and what it costs.
 
 **Behind an open breaker, deliveries wait and lose no attempt.** The usual breaker fails calls at once. Here that would use up the attempts of events that were never sent, and an outage of a day would throw them away. Waiting keeps them, and they go out as soon as the endpoint is back.
 
-**After three days a delivery is given up.** With one attempt a minute, ten thousand waiting events would take a week to get their first. So there is a second limit, by age. It also ends what waits at a paused endpoint. Every accepted event therefore ends as `succeeded` or `dead`, and a dead one has its reason on record. The cost: whoever pauses an endpoint for longer than that loses what was waiting, until replay exists.
+**After three days a delivery is given up.** With one attempt a minute, ten thousand waiting events would take a week to get their first. So there is a second limit, by age. It also ends what waits at a paused endpoint. Every accepted event therefore ends as `succeeded` or `dead`, and a dead one has its reason on record. The cost: whoever pauses an endpoint for longer than that has to replay what was waiting, one by one.
 
 **A `Retry-After` header is ignored, and so is the difference between 400 and 500.** Some senders give up at once on a 4xx. But a wrong 404 during a deployment is common, and trying again is cheap.
+
+## Addresses that are not public
+
+**The worker decides after the name lookup, on the address it is about to connect to.** Endpoints are chosen by strangers, and the worker stands inside the network. Without a check, `https://postgres:5432` or the cloud's metadata service at `169.254.169.254` would be reachable, and the answer would even be shown in the dashboard. Checking the name first and connecting by name afterwards leaves a gap in which the name can change (DNS rebinding). So the check sits in the `lookup` function of the connection itself: what it returns is what gets connected to. Addresses written as numbers skip the lookup and are checked before it.
+
+**One bad address refuses the whole name.** Taking only the public ones out of a mixed answer would work too, but nobody has a good reason for such a name.
+
+**For IPv4 there is a list of what is closed, for IPv6 of what is open.** The closed ranges of IPv4 are known and few. In IPv6 everything public lies in `2000::/3`, so anything else is refused, which covers `::1`, private ranges and IPv4 addresses written as IPv6 without naming them. The cost: a new public range would have to be added, and `168.63.129.16`, which Azure uses inside its network, is on the list only because I know of it.
+
+**It counts as a failed attempt, and the endpoint is not blocked.** The name can be repaired, and the retries give time for it. The message says that the host is not public, but not which address it has, since that would describe the inside of the network.
+
+**Development has a switch.** `ALLOW_LOCAL_ENDPOINTS=true` turns the check off, because the local receiver is exactly such an address. The production file does not pass the variable on, so it cannot be left on by mistake.
+
+## Changing a secret
+
+**The old secret signs for one more day, next to the new one.** With a hard change, everything between the change here and the change at the receiver would be refused. With two signatures, the receiver can change over at any moment of that day. The cost: a second column pair, and a header that grows for a day.
+
+**Changing again within the day drops the older of the two.** There are never more than two. The dashboard hides the button during that day, so that nobody drops the one in use by accident. A leaked secret is not made harmless by Angelia, by the way: it stops being dangerous when the receiver no longer accepts it.
+
+## Limits
+
+**Counts are kept in the memory of the API, in fixed windows.** A sliding window is more even: with fixed ones, somebody can post twice the limit around the turn of a minute. For protecting the service that does not matter, and it is one map and ten lines. Keeping the counts in Redis would make accepting events depend on Redis. The cost: several API processes would each count for themselves.
+
+**What is limited is what makes work for others: posting, replaying and creating workspaces.** Reading is not limited. An event goes to every endpoint, so without a limit on those one request could set off thousands. That is why a workspace has at most 20.
+
+## Finding and replaying
+
+**A replay is the same delivery with a new budget, not a copy of the event.** The event keeps its ID, so a receiver that has seen it can skip it. The earlier attempts stay in the timeline, and the new ones are numbered on from there. Two columns remember where the count and the three days start again. The cost: "attempt 11" can be the first of a second round.
+
+**The search reads through the events of a workspace.** It looks for the text anywhere in type and payload, from the newest on, and stops when the page is full. In 200,000 events that took me 1 ms for something common and 390 ms for something that is nowhere. An index on parts of words (`pg_trgm`) would fix the slow case and make every accepted event more expensive. It can come when somebody has millions.
+
+**Pages continue from the last ID, not from a number of rows.** With `offset`, events that arrive while somebody reads would push others to the next page, and Postgres would count through all rows before. The IDs grow with time, so the last one is the bookmark.
+
+**The dashboard asks again every three seconds.** Only while the tab is visible. A push over WebSocket or server-sent events would be quicker, but needs the worker to tell the API what happened.
+
+## Logs
+
+**One line for each request and one for each attempt, with the same IDs.** Fastify writes two lines per request, with little in either. Here the handler adds what it knows, such as the event's ID, and one line goes out at the end. Searching for that ID gives the whole story across both programs.
+
+**The logger is ten lines of my own, in the format of pino.** Fastify brings pino along, and the worker needs nothing but "one object per line". The cost: no redaction and no child loggers, so what goes into a line has to be chosen by hand. A test writes a secret, a key, a payload, a search and a path, and checks that none is in the output.
+
+**It goes to stdout, and Docker keeps it.** Files, rotation and shipping are then the business of whoever runs it. Here Docker keeps five files of 10 MB for each program. The record of attempts that users see is not this log. It is in Postgres, where it can be searched and lives as long as the event.
+
+## Deployment
+
+**One machine, one Compose file, Caddy in front.** The API and the worker share an image. They could run on several machines, because everything they share is in Postgres. The cost: when the machine is down, so is Angelia, and events cannot be accepted.
+
+**The page is on Vercel, and the machine sleeps.** It costs money for every hour it is on. Opening the page wakes it. For a real webhook service that would be wrong, since a sleeping API cannot accept events. For showing one it is right.
 
 ## Idempotency
 
@@ -94,7 +142,9 @@ What was chosen, why, and what it costs.
 
 **Time passes by moving the rows, not by a fake clock in JavaScript.** All comparisons with the time happen in Postgres, so that workers with clocks that differ agree. A test that wants an hour to pass moves the times in the tables back by an hour. That way the whole schedule of 27 hours is tested against the real queries.
 
-**The tests make a database of their own, `angelia_test`, and use Redis database 1.** Otherwise a running `pnpm dev` would take their deliveries. It is dropped and built again on every run, which also tests the migrations from nothing. The files run one after the other, because a relay takes every delivery it finds. That costs little while the whole run is under three seconds.
+**The failure run uses real processes and `kill -9`.** The tests call functions, so they cannot show what happens when a process disappears in the middle of one. `pnpm failures` starts its own database, Redis, API and workers, breaks them, and compares the IDs that were accepted with those that arrived. Waits for a retry are shortened by moving their time. The minute after which a crashed worker's delivery is offered again really passes.
+
+**The tests make a database of their own, `angelia_test`, and use Redis database 1.** Otherwise a running `pnpm dev` would take their deliveries. It is dropped and built again on every run, which also tests the migrations from nothing. The files run one after the other, because a relay takes every delivery it finds. That costs little while the whole run takes about four seconds.
 
 ## The pages
 
@@ -112,4 +162,4 @@ What was chosen, why, and what it costs.
 
 **A workspace is made in three steps: name, key, first endpoint.** The key gets a step of its own because it is shown only once, and closing the page at that point asks for confirmation. The endpoint can be skipped. The answers appear on an envelope as they are typed: it is the paper of the one from 1870, with its print removed. The cost: two more clicks than a single form. The page fits the window at every step, because the form takes the height it needs and the envelope shrinks into the rest.
 
-**No router.** There are two pages, and a link between them loads the other.
+**No router.** There are three pages, and a link between them loads the other. The chosen event is in the part of the address after `#`, so the back button and a copied link work.
