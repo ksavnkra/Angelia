@@ -48,6 +48,7 @@
 .bar .container:has(.bar__news:not(:empty)) {
   flex-wrap: wrap;
   row-gap: 0;
+  padding-top: var(--space-sm);
 }
 
 /* The city from the start page lies below the list, never under a word. */
