@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bird, birdFor } from "./Bird.tsx";
-import type { Api, Endpoint, EndpointInput } from "./api.ts";
+import type { Api, Endpoint, EndpointInput, Secret } from "./api.ts";
 import { EndpointForm } from "./EndpointForm.tsx";
 import { DELETE_LOOK, KEY_LOOK, SWITCH_LOOK } from "./looks.ts";
 import HoldButton from "./vendor/react-bits/HoldButton.tsx";
@@ -17,7 +17,7 @@ interface Props {
 
 export function EndpointRow({ endpoint, api, onChange, onRemove, onError }: Props) {
   const [editing, setEditing] = useState(false);
-  const [secret, setSecret] = useState<string>();
+  const [secret, setSecret] = useState<Secret>();
   const { id, url, eventTypes, enabled, failing } = endpoint;
 
   const save = async (change: Partial<EndpointInput>) => onChange(await api.update(id, change));
@@ -53,7 +53,7 @@ export function EndpointRow({ endpoint, api, onChange, onRemove, onError }: Prop
           type="button"
           className="text-button"
           aria-expanded={secret !== undefined}
-          onClick={() => (secret ? setSecret(undefined) : api.secret(id).then((answer) => setSecret(answer.secret), onError))}
+          onClick={() => (secret ? setSecret(undefined) : api.secret(id).then(setSecret, onError))}
         >
           Secret
         </button>
@@ -66,7 +66,19 @@ export function EndpointRow({ endpoint, api, onChange, onRemove, onError }: Prop
       </div>
       {secret && (
         <div className="endpoint__more">
-          <KeyReveal value={secret} label="signing secret" mode="toggle" hideAfter={20_000} prefix={6} {...KEY_LOOK} />
+          <KeyReveal value={secret.secret} label="signing secret" mode="toggle" hideAfter={20_000} prefix={6} {...KEY_LOOK} />
+          {secret.oldUntil ? (
+            <p className="endpoint__hint">
+              This one is new. The one before signs as well until {new Date(secret.oldUntil).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}, so change your receiver by then.
+            </p>
+          ) : (
+            <p className="endpoint__hint">
+              <button type="button" className="button button--quiet" onClick={() => api.rotate(id).then(setSecret, onError)}>
+                Make a new one
+              </button>
+              The old one then signs as well for a day.
+            </p>
+          )}
         </div>
       )}
       {editing && (
