@@ -80,7 +80,7 @@ test("an event arrives as it was posted, signed, and the attempt is on record", 
 });
 
 test("only 2xx counts, and a redirect is not followed", async () => {
-  for (const [status, state] of [[204, "succeeded"], [302, "dead"], [410, "dead"], [500, "dead"]] as const) {
+  for (const [status, state] of [[204, "succeeded"], [302, "retrying"], [410, "retrying"], [500, "retrying"]] as const) {
     answer = (response) => response.writeHead(status, { location: `${base}/elsewhere` }).end();
     const id = await save();
     await deliver(db, id);
@@ -93,7 +93,7 @@ test("only 2xx counts, and a redirect is not followed", async () => {
 test("no answer at all is a failure with a reason", async () => {
   const closed = await save({ url: "http://127.0.0.1:1/" });
   await deliver(db, closed);
-  expect(await stateOf(closed)).toBe("dead");
+  expect(await stateOf(closed)).toBe("retrying");
   expect(await attemptsOf(closed)).toMatchObject([{ status: null, error: "connect ECONNREFUSED 127.0.0.1:1" }]);
 
   answer = (response) => response.destroy();

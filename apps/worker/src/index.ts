@@ -1,7 +1,7 @@
 import { connect, migrate } from "@angelia/db";
 import { Worker } from "bullmq";
 import { Redis } from "ioredis";
-import { deliver } from "./deliver.ts";
+import { deliver, giveUp } from "./deliver.ts";
 import { openQueue, relay } from "./relay.ts";
 
 const { DATABASE_URL, REDIS_URL } = process.env;
@@ -40,8 +40,13 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 
 console.log("worker ready");
+let lastLook = 0;
 while (!stopping) {
   try {
+    if (Date.now() - lastLook > 60_000) {
+      await giveUp(db);
+      lastLook = Date.now();
+    }
     if ((await relay(db, queue)) === 0) await rest(200);
   } catch (error) {
     console.error("relay", (error as Error).message);

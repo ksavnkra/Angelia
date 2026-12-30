@@ -4,6 +4,7 @@ import type { Queue } from "bullmq";
 import { Redis } from "ioredis";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { openQueue, PER_ENDPOINT, relay } from "../src/relay.ts";
+import { pass } from "./clock.ts";
 
 let db: Pool;
 let redis: Redis;
@@ -28,7 +29,7 @@ async function relayAll(to = queue): Promise<number> {
 }
 
 const queued = async () => (await queue.getWaiting()).map((job) => job.id).sort();
-const aMinutePasses = () => db.query("update deliveries set enqueue_at = enqueue_at - interval '1 minute'");
+const aMinutePasses = () => pass(db, 60);
 
 beforeAll(async () => {
   db = connect(process.env.DATABASE_URL);
