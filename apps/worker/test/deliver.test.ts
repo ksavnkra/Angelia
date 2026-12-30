@@ -5,9 +5,12 @@ import type { AddressInfo } from "node:net";
 import { createServer as createTcpServer } from "node:net";
 import { connect, migrate } from "@angelia/db";
 import type { Pool } from "@angelia/db";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { deliver } from "../src/deliver.ts";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import * as worker from "../src/deliver.ts";
 import { send } from "../src/send.ts";
+
+const local = { allowLocal: true };
+const deliver = (db: Pool, id: string) => worker.deliver(db, id, local);
 
 let db: Pool;
 let base: string;
@@ -104,14 +107,14 @@ test("no answer at all is a failure with a reason", async () => {
 
 test("a receiver that hangs is given up", async () => {
   answer = () => {};
-  expect(await send(base, "s", "{}", { connect: 1000, total: 100 })).toEqual({ error: "No answer within 0.1 seconds" });
+  expect(await send(base, ["s"], "{}", { ...local, limits: { connect: 1000, total: 100 } })).toEqual({ error: "No answer within 0.1 seconds" });
 
   // Takes the connection and never answers the TLS greeting.
   const silent = createTcpServer(() => {}).listen(0, "127.0.0.1");
   await new Promise((resolve) => silent.once("listening", resolve));
   const { port } = silent.address() as AddressInfo;
   // Capitals, because an address is kept as it was typed.
-  expect(await send(`HTTPS://127.0.0.1:${port}`, "s", "{}", { connect: 100, total: 1000 })).toEqual({
+  expect(await send(`HTTPS://127.0.0.1:${port}`, ["s"], "{}", { ...local, limits: { connect: 100, total: 1000 } })).toEqual({
     error: "No connection within 0.1 seconds",
   });
   silent.close();
@@ -119,7 +122,7 @@ test("a receiver that hangs is given up", async () => {
 
 test("an answer that never ends counts by its status", async () => {
   answer = (response) => response.writeHead(200).write("so far");
-  expect(await send(base, "s", "{}", { connect: 1000, total: 150 })).toEqual({ status: 200, body: "so far" });
+  expect(await send(base, ["s"], "{}", { ...local, limits: { connect: 1000, total: 150 } })).toEqual({ status: 200, body: "so far" });
 });
 
 test("a long answer is cut, and one that Postgres cannot store is made to fit", async () => {
@@ -182,4 +185,57 @@ test("nothing goes to an endpoint that was paused or deleted in the meantime", a
   expect(await stateOf(deleted)).toBe("dead");
   expect(await attemptsOf(deleted)).toMatchObject([{ status: null, error: "Not sent, because the endpoint was deleted" }]);
   expect(received).toEqual([]);
+});
+
+test("while secrets are being changed, both sign. After that only the new one", async () => {
+  const id = await save();
+  const change = (until: string) =>
+    db.query(`update endpoints set old_secret = 'whsec_old', old_secret_until = now() + $2::interval from deliveries where endpoint_id = endpoints.id and deliveries.id = $1`, [id, until]);
+  await change("1 minute");
+  await deliver(db, id);
+  await change("-1 minute");
+  await db.query("update deliveries set state = 'pending' where id = $1", [id]);
+  await deliver(db, id);
+
+  const signed = received.map(({ headers, body }) => {
+    const [time, ...sent] = (headers["angelia-signature"] as string).split(",");
+    const by = (secret: string) => `v1=${createHmac("sha256", secret).update(`${time?.slice(2)}.${body}`).digest("hex")}`;
+    return sent.map((one) => ["whsec_test", "whsec_old"].find((secret) => by(secret) === one));
+  });
+  expect(signed).toEqual([["whsec_test", "whsec_old"], ["whsec_test"]]);
+});
+
+test("nothing is sent into the own network, by address or by name", async () => {
+  const port = new URL(base).port;
+  for (const host of ["127.0.0.1", "localhost", "2130706433", "0x7f.1", "[::1]", "[::ffff:127.0.0.1]", "0.0.0.0"]) {
+    const id = await save({ url: `http://${host}:${port}/hooks` });
+    await worker.deliver(db, id);
+    expect(await attemptsOf(id)).toMatchObject([{ status: null, error: expect.stringMatching(/^Not sent, because .+ is not on the public internet$/) }]);
+    expect(await stateOf(id)).toBe("retrying");
+  }
+  expect(received).toEqual([]);
+});
+
+test("the log tells every attempt, without the secret, the path, the payload or the answer", async () => {
+  vi.stubEnv("LOG_LEVEL", "info");
+  const lines: string[] = [];
+  const write = vi.spyOn(process.stdout, "write").mockImplementation((text) => lines.push(String(text)) > 0);
+  answer = (response) => response.writeHead(500).end("ANSWER");
+  const id = await save({ url: `${base}/PATH?key=QUERY`, payload: '{"card":"PAYLOAD"}' });
+  await db.query("update endpoints set failures = 9 from deliveries where endpoint_id = endpoints.id and deliveries.id = $1", [id]);
+  await deliver(db, id);
+  answer = (response) => response.end("ANSWER");
+  await db.query("update deliveries set state = 'pending' where id = $1", [id]);
+  await deliver(db, id);
+  write.mockRestore();
+  vi.unstubAllEnvs();
+
+  const facts = { delivery: id, host: new URL(base).host, event: expect.any(String), endpoint: expect.any(String), ms: expect.any(Number) };
+  expect(lines.map((line) => JSON.parse(line))).toMatchObject([
+    { level: 40, msg: "attempt", ...facts, number: 1, state: "retrying", status: 500 },
+    { level: 40, msg: "breaker opened" },
+    { level: 30, msg: "attempt", ...facts, number: 2, state: "succeeded", status: 200 },
+    { level: 30, msg: "breaker closed" },
+  ]);
+  expect(lines.join("")).not.toMatch(/whsec|PATH|QUERY|PAYLOAD|ANSWER/);
 });

@@ -1,9 +1,16 @@
 import { createHmac } from "node:crypto";
 import http from "node:http";
 import https from "node:https";
+import { checkHost, publicLookup } from "./address.ts";
 
 /** In milliseconds. The total covers everything, from the name lookup to the answer. */
 const LIMITS = { connect: 5_000, total: 15_000 };
+
+export interface SendOptions {
+  /** Development only: also sends to addresses that are not on the public internet. */
+  allowLocal?: boolean;
+  limits?: typeof LIMITS;
+}
 const KEPT_BYTES = 4096;
 
 /** Either an answer, or the reason why there is none. */
@@ -11,25 +18,38 @@ export type Outcome = { status: number; body: string } | { error: string };
 
 export const succeeded = (outcome: Outcome) => "status" in outcome && outcome.status >= 200 && outcome.status < 300;
 
-/** "t" is the time in seconds. Each "v1" is a signature, so a second secret can add its own. */
-export function signature(secret: string, body: string, time = Math.floor(Date.now() / 1000)): string {
-  return `t=${time},v1=${createHmac("sha256", secret).update(`${time}.${body}`).digest("hex")}`;
+/** "t" is the time in seconds. Each "v1" is the signature of one secret. While they are being changed there are two. */
+export function signature(secrets: string[], body: string, time = Math.floor(Date.now() / 1000)): string {
+  const sign = (secret: string) => createHmac("sha256", secret).update(`${time}.${body}`).digest("hex");
+  return [`t=${time}`, ...secrets.map((secret) => `v1=${sign(secret)}`)].join();
 }
 
 /** Posts the body once. Never rejects, because a failure is an outcome like any other. */
-export function send(url: string, secret: string, body: string, limits = LIMITS): Promise<Outcome> {
+export function send(
+  url: string,
+  secrets: string[],
+  body: string,
+  { allowLocal = false, limits = LIMITS }: SendOptions = {},
+): Promise<Outcome> {
   return new Promise((resolve) => {
-    const secure = new URL(url).protocol === "https:";
+    const { protocol, hostname } = new URL(url);
+    const secure = protocol === "https:";
+    try {
+      if (!allowLocal) checkHost(hostname);
+    } catch (error) {
+      return resolve({ error: (error as Error).message });
+    }
     // node:http and not fetch: it follows no redirects, and tells when the connection stands.
     const request = (secure ? https : http).request(url, {
       method: "POST",
       // A connection of its own. A kept one can be closed by the other side just as it is used again.
       agent: false,
+      lookup: allowLocal ? undefined : publicLookup,
       headers: {
         "content-type": "application/json",
         "content-length": Buffer.byteLength(body),
         "user-agent": "Angelia",
-        "angelia-signature": signature(secret, body),
+        "angelia-signature": signature(secrets, body),
       },
     });
     const giveUp = (after: number, what: string) =>

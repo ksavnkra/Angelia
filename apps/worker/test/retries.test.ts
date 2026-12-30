@@ -4,6 +4,7 @@ import { connect, migrate } from "@angelia/db";
 import type { Pool } from "@angelia/db";
 import type { Queue } from "bullmq";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { replay } from "../../api/src/events.ts";
 import { MAX_ATTEMPTS } from "../src/backoff.ts";
 import { deliver, giveUp } from "../src/deliver.ts";
 import { PER_ENDPOINT, relay } from "../src/relay.ts";
@@ -35,7 +36,7 @@ async function round(): Promise<number> {
   const ids: string[] = [];
   const queue = { addBulk: async (jobs: { opts: { jobId: string } }[]) => ids.push(...jobs.map(({ opts }) => opts.jobId)) };
   await relay(db, queue as unknown as Queue);
-  await Promise.all(ids.map((id) => deliver(db, id)));
+  await Promise.all(ids.map((id) => deliver(db, id, { allowLocal: true })));
   return ids.length;
 }
 
@@ -156,4 +157,40 @@ test("what still waits after three days is given up, and says so", async () => {
   expect(await states()).toEqual({ dead: PER_ENDPOINT + 5 });
   const { rows } = await db.query("select number, count(*)::int as count from delivery_attempts where error = 'Not sent, because three days had passed' group by number order by number");
   expect(rows).toEqual([{ number: 1, count: 5 }, { number: 2, count: PER_ENDPOINT }]);
+});
+
+test("a replay gets ten new attempts and three new days, and keeps the earlier ones on record", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(1);
+  await save(1);
+  const replayIt = async () => {
+    const { rows } = await db.query("select deliveries.id, tenant_id from deliveries join endpoints on endpoints.id = endpoint_id");
+    return replay(db, rows[0].tenant_id, rows[0].id);
+  };
+  const runOut = async () => {
+    while ((await states()).dead === undefined) {
+      await pass(db, 70_000);
+      await round();
+    }
+  };
+  await runOut();
+  expect(received).toBe(MAX_ATTEMPTS);
+  await pass(db, 4 * 86_400);
+
+  expect(await replayIt()).toBeDefined();
+  expect(await giveUp(db)).toBe(0);
+  await round();
+  expect(await states()).toEqual({ retrying: 1 });
+  // The first wait again, not the eleventh.
+  const { rows } = await db.query("select extract(epoch from enqueue_at - now())::float as wait from deliveries");
+  expect(rows[0].wait).toBeLessThanOrEqual(10);
+  await runOut();
+  expect(received).toBe(2 * MAX_ATTEMPTS);
+
+  status = 200;
+  await replayIt();
+  await pass(db, 60);
+  await round();
+  expect(await states()).toEqual({ succeeded: 1 });
+  const { rows: numbers } = await db.query("select array_agg(number order by number) as all from delivery_attempts");
+  expect(numbers[0].all).toEqual(Array.from({ length: 2 * MAX_ATTEMPTS + 1 }, (_, i) => i + 1));
 });
