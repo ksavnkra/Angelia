@@ -1,28 +1,26 @@
-// Posts events that two endpoints asked for, each with a key of its own, as a client app would.
+// Posts events that two endpoints asked for, each with a key of its own, as a client app would. Started by load/run.ts.
 import { check } from "k6";
 import exec from "k6/execution";
 import http from "k6/http";
 
-const api = __ENV.API_URL || "http://localhost:3002";
+const SCENARIOS = {
+  steady: { executor: "constant-arrival-rate", rate: Number(__ENV.RATE), timeUnit: "1s", duration: "20s", preAllocatedVUs: 50 },
+  peak: { executor: "constant-vus", vus: 20, duration: "15s" },
+};
 
-export const options = { vus: 20, duration: "15s" };
+export const options = {
+  scenarios: { [__ENV.SCENARIO]: SCENARIOS[__ENV.SCENARIO] },
+  summaryTrendStats: ["med", "p(95)", "max"],
+};
 
-export function setup() {
-  const json = { "content-type": "application/json" };
-  const { apiKey } = http.post(`${api}/v1/tenants`, JSON.stringify({ name: "Load test" }), { headers: json }).json();
-  const headers = { ...json, authorization: `Bearer ${apiKey}` };
-  for (const path of ["ok/1", "ok/2"]) {
-    http.post(`${api}/v1/endpoints`, JSON.stringify({ url: `http://localhost:4000/${path}` }), { headers });
-  }
-  return headers;
-}
-
-export default function (headers) {
+export default function () {
   const order = exec.scenario.iterationInTest;
   const response = http.post(
-    `${api}/v1/events`,
+    `${__ENV.API_URL}/v1/events`,
     JSON.stringify({ type: "order.paid", payload: { order, total: "49.00", currency: "EUR" } }),
-    { headers: { ...headers, "idempotency-key": `order-${order}` } },
+    { headers: { "content-type": "application/json", authorization: `Bearer ${__ENV.KEY}`, "idempotency-key": `order-${order}` } },
   );
   check(response, { "saved for both endpoints": (r) => r.status === 202 && r.json("deliveries") === 2 });
 }
+
+export const handleSummary = ({ metrics }) => ({ stdout: JSON.stringify(metrics) });

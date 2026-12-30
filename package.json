@@ -11,7 +11,8 @@
     "receiver": "node receiver/index.ts",
     "build": "pnpm --filter @angelia/dashboard build",
     "test": "vitest run",
-    "load": "docker run --rm -i --network host grafana/k6 run - < load/events.js",
+    "load": "node --env-file=.env load/run.ts",
+    "failures": "node --env-file=.env load/failures.ts",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck && tsc"
   },
