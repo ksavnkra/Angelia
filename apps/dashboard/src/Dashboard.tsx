@@ -3,6 +3,7 @@ import { ApiError, withKey } from "./api.ts";
 import type { Api } from "./api.ts";
 import { Endpoints } from "./Endpoints.tsx";
 import { Events } from "./Events.tsx";
+import { useServerNews } from "./server.ts";
 import { SignIn } from "./SignIn.tsx";
 import "./dashboard.css";
 
@@ -37,6 +38,7 @@ export default function Dashboard() {
       <header className="bar">
         <div className="container">
           <Wordmark />
+          <ServerNews />
         </div>
       </header>
       <SignIn onKey={open} />
@@ -49,6 +51,15 @@ const Wordmark = () => (
     Angelia
   </a>
 );
+
+function ServerNews() {
+  const news = useServerNews();
+  return (
+    <p className="bar__news" role="status">
+      {news}
+    </p>
+  );
+}
 
 function Workspace({ apiKey, onLeave }: { apiKey: string; onLeave: () => void }) {
   const api = useMemo(() => withKey(apiKey), [apiKey]);
@@ -81,6 +92,7 @@ function Workspace({ apiKey, onLeave }: { apiKey: string; onLeave: () => void })
           <button type="button" className="text-button" onClick={onLeave}>
             Sign out
           </button>
+          <ServerNews />
         </div>
       </header>
       <main className="workspace container">

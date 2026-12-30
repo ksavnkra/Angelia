@@ -16,6 +16,11 @@ const QUESTIONS = [
       "Angelia tries an event up to 10 times, with waits that grow from seconds to hours. After ten failures in a row it checks your address once a minute, and the other events wait. When you answer again, they arrive. After three days it gives up.",
   },
   {
+    question: "How do I know that a request comes from Angelia?",
+    answer:
+      "Every request is signed with the secret of your endpoint, and the time is part of it. You can change the secret whenever you like. For a day both sign, so nothing gets lost while you change your receiver.",
+  },
+  {
     question: "Why is my API key shown only once?",
     answer: "Angelia keeps a SHA-256 hash of it, which is enough to recognise the key and useless to anyone who steals the database.",
   },

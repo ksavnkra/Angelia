@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SEGMENT_LOOK } from "./looks.ts";
+import { serverAddress } from "./server.ts";
 import RubberSegment from "./vendor/react-bits/RubberSegment.tsx";
 
 type Language = "curl" | "JavaScript";
@@ -130,7 +131,7 @@ export function Quickstart() {
         ))}
       </ol>
       <p className="quickstart__note">
-        All three work today. The event goes out to your endpoint, signed, and again if it fails.
+        <code>$ANGELIA</code> stands for {serverAddress()}. The event goes out to your endpoint, signed, and again if it fails.
       </p>
     </section>
   );

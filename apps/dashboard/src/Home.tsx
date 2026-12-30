@@ -122,17 +122,17 @@ export default function Home() {
           <div className="container">
             <div>
               <h2>Every endpoint gets a bird</h2>
-              <p>You will know your receivers by their feathers before you have read the address.</p>
+              <p>You will know your receivers by their feathers, and see every attempt to reach them.</p>
             </div>
             <picture>
-              <source media="(max-width: 40rem)" srcSet="/endpoints-phone.webp" width={780} height={1400} />
+              <source media="(max-width: 40rem)" srcSet="/events-phone.webp" width={780} height={1400} />
               <img
                 className="birds__screen"
-                src="/endpoints.webp"
+                src="/events.webp"
                 width={2400}
                 height={1440}
                 loading="lazy"
-                alt="The endpoints screen: a list of addresses, each with its bird, its event types and a switch. One is paused."
+                alt="The events screen: a list of events, and one of them with its payload and the attempts to deliver it to three endpoints, each with its bird"
               />
             </picture>
           </div>

@@ -1,5 +1,6 @@
 import type { Endpoint, EndpointInput, Secret } from "@angelia/api/endpoints";
 import type { Delivery, DeliveryState, EventDetail, EventFilter, EventSummary } from "@angelia/api/events";
+import { NOT_READY, serverReady, serverUrl } from "./server.ts";
 
 export type { Delivery, DeliveryState, Endpoint, EndpointInput, EventDetail, EventFilter, EventSummary, Secret };
 
@@ -15,7 +16,9 @@ async function call<T>(method: string, path: string, key?: string, body?: object
   const headers: Record<string, string> = {};
   if (key) headers.authorization = `Bearer ${key}`;
   if (body) headers["content-type"] = "application/json";
-  const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) }).catch(() => {
+  const readiness = await serverReady();
+  if (readiness !== "ready") throw new ApiError(0, NOT_READY[readiness]);
+  const response = await fetch(serverUrl(path), { method, headers, body: body && JSON.stringify(body) }).catch(() => {
     throw new ApiError(0, "Angelia cannot be reached. Check your connection and try again.");
   });
   if (response.status === 204) return undefined as T;

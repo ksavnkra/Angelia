@@ -35,6 +35,21 @@
   white-space: nowrap;
 }
 
+/* Out of the row, but still there for screen readers to notice when it fills. */
+.bar__news:empty {
+  position: absolute;
+}
+.bar__news:not(:empty) {
+  order: 2;
+  flex-basis: 100%;
+  max-width: none;
+  padding-bottom: var(--space-sm);
+}
+.bar .container:has(.bar__news:not(:empty)) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
 /* The city from the start page lies below the list, never under a word. */
 .workspace::before {
   content: "";
@@ -110,10 +125,15 @@ input[aria-invalid] {
 }
 
 /* The letter over the city, and beside it the form that fills it in. */
+#root:has(> .signin) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
 .signin {
+  flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(28rem, 38%);
-  min-height: calc(100svh - 73px);
 }
 .signin__panel {
   display: flex;
