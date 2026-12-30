@@ -8,12 +8,12 @@ Angelia was the Greek spirit of messages, a daughter of Hermes.
 
 ## What works so far
 
-Angelia is built in milestones. The first three are done.
+Angelia is built in milestones. The first four are done.
 
 - [x] Workspaces with an API key, and endpoints that can be added, changed, paused and deleted
 - [x] Posting events, with idempotency and a transactional outbox
-- [x] Sending them, signed, with timeouts and a log of each attempt. For now there is one attempt, and a delivery that fails is `dead`
-- [ ] Retries with backoff, a dead-letter state, and a circuit breaker per endpoint
+- [x] Sending them, signed, with timeouts and a log of each attempt
+- [x] Retries with backoff, a dead-letter state, and a circuit breaker per endpoint
 - [ ] Searching events, the timeline of attempts, and replay
 - [ ] Protection against SSRF, secret rotation, rate limits
 - [ ] Load and failure tests, a small library to verify signatures, deployment
@@ -49,7 +49,7 @@ Every request except the first needs the key: `Authorization: Bearer ang_…`. E
 | --- | --- |
 | `POST /v1/tenants` | Creates a workspace from a `name`. The answer holds the API key, which is never shown again |
 | `GET /v1/tenant` | The workspace the key belongs to |
-| `GET /v1/endpoints` | All endpoints |
+| `GET /v1/endpoints` | All endpoints. `failing` tells that one has failed ten times in a row and is tried once a minute |
 | `POST /v1/endpoints` | Adds one: `url`, and if you like `eventTypes` (none means all) and `enabled` |
 | `GET`, `PATCH`, `DELETE /v1/endpoints/:id` | Reads, changes or deletes one |
 | `GET /v1/endpoints/:id/secret` | The secret its requests are signed with |
@@ -80,6 +80,10 @@ Each endpoint gets a `POST` with this body. The payload is the text that was pos
 ```
 
 Answer with any 2xx within 15 seconds, and do slow work afterwards. Everything else is a failure, redirects too.
+
+A delivery that fails is tried again, up to 10 times. The first wait is at most 10 seconds, and the limit triples after every failure, up to 18 hours. The actual wait is random, anywhere below the limit. After the tenth failure, or after three days, the delivery is `dead`.
+
+After ten failures in a row, an endpoint is marked `failing`. It then gets one delivery a minute, and the others wait without losing an attempt. The first success, or a change to the endpoint, brings everything back.
 
 Delivery is **at least once**, so a receiver can get the same event twice. The `id` stays the same. Store it, and skip what you have seen.
 

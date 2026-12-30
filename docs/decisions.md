@@ -50,7 +50,7 @@ What was chosen, why, and what it costs.
 
 **The attempt is recorded before the request goes out, and completed after it.** If the worker dies in between, the record shows an attempt without an end, which explains a duplicate at the receiver. The cost: two writes for each attempt.
 
-**At most 10 deliveries to one endpoint are under way, and the relay sees to it.** The queue is first come, first served. If everything went in, a slow endpoint with a long line would take every place in the worker. So the line stays in Postgres, and only what can be sent now goes to Redis. BullMQ can limit groups of jobs, but only in its paid edition. The cost: the relay looks at every endpoint on each round, which I measured at 6 ms for 1,000 and 70 ms for 10,000. With several workers starting a round at the same instant, an endpoint can briefly get more than 10.
+**At most 10 deliveries to one endpoint are under way, and the relay sees to it.** The queue is first come, first served. If everything went in, a slow endpoint with a long line would take every place in the worker. So the line stays in Postgres, and only what can be sent now goes to Redis. BullMQ can limit groups of jobs, but only in its paid edition. The cost: the relay looks at every endpoint on each round, which I measured at about 10 ms for 1,000 and 90 ms for 10,000. With several workers starting a round at the same instant, an endpoint can briefly get more than 10.
 
 **The body carries the ID, type and time, and not only the payload.** The signature covers the body. In a header, the ID could be changed by someone who sends a recorded request again, and the receiver would take it for a new event. The body is put together as text, so the payload keeps every digit and space.
 
@@ -62,7 +62,21 @@ What was chosen, why, and what it costs.
 
 **The status decides, and at most 4 KB of the answer are kept.** Once a 2xx has arrived, the receiver has the event, even if the rest of its answer never comes. Reading stops at the limit, so an endless answer costs nothing.
 
-**Until milestone 4 a delivery that fails is `dead`.** With one attempt, that is what out of attempts means, and no delivery is left without an end.
+## Trying again
+
+**Ten attempts, and waits that triple.** The limits are 10 seconds, 30 seconds, 90 seconds and so on, up to 18 hours. A short hiccup is over by the second or third attempt, and the later ones reach across a night. All nine waits come to 27 hours at most, and to half of that on average.
+
+**The wait is random, anywhere between zero and the limit.** If a receiver breaks under load, a thousand deliveries fail in the same second. With fixed waits they would all come back in the same second too. This "full jitter" spreads them over the whole time. The cost: a wait can be close to nothing, so an attempt is sometimes wasted.
+
+**The time of the next attempt is in Postgres, not in a delayed job.** BullMQ can delay jobs, but they would be lost with Redis. The relay already looks for deliveries that are due, so a retry is one more state in its query. The cost: a second index, because the count of what is under way must not wade through everything that is waiting.
+
+**A breaker for every endpoint opens after ten failures in a row.** Without it, an endpoint that hangs keeps ten places in the worker busy for 15 seconds each, all day, and a server that is trying to get up is kicked again. Once open, one delivery a minute is let through. If it succeeds, the breaker closes. The count and the time are two columns of the endpoint, so all workers share them. The cost: after a repair it can take a minute until everything flows. Changing the endpoint closes the breaker at once. What was already in the queue when it opened still goes out.
+
+**Behind an open breaker, deliveries wait and lose no attempt.** The usual breaker fails calls at once. Here that would use up the attempts of events that were never sent, and an outage of a day would throw them away. Waiting keeps them, and they go out as soon as the endpoint is back.
+
+**After three days a delivery is given up.** With one attempt a minute, ten thousand waiting events would take a week to get their first. So there is a second limit, by age. It also ends what waits at a paused endpoint. Every accepted event therefore ends as `succeeded` or `dead`, and a dead one has its reason on record. The cost: whoever pauses an endpoint for longer than that loses what was waiting, until replay exists.
+
+**A `Retry-After` header is ignored, and so is the difference between 400 and 500.** Some senders give up at once on a 4xx. But a wrong 404 during a deployment is common, and trying again is cheap.
 
 ## Idempotency
 
@@ -78,7 +92,9 @@ What was chosen, why, and what it costs.
 
 ## Tests
 
-**The tests make a database of their own, `angelia_test`, and use Redis database 1.** Otherwise a running `pnpm dev` would take their deliveries. It is dropped and built again on every run, which also tests the migrations from nothing. The files run one after the other, because a relay takes every delivery it finds. That costs little while the whole run is about a second.
+**Time passes by moving the rows, not by a fake clock in JavaScript.** All comparisons with the time happen in Postgres, so that workers with clocks that differ agree. A test that wants an hour to pass moves the times in the tables back by an hour. That way the whole schedule of 27 hours is tested against the real queries.
+
+**The tests make a database of their own, `angelia_test`, and use Redis database 1.** Otherwise a running `pnpm dev` would take their deliveries. It is dropped and built again on every run, which also tests the migrations from nothing. The files run one after the other, because a relay takes every delivery it finds. That costs little while the whole run is under three seconds.
 
 ## The pages
 
