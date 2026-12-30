@@ -4,6 +4,7 @@ import { ApiError, createTenant, withKey } from "./api.ts";
 import { EndpointForm } from "./EndpointForm.tsx";
 import { Letter } from "./Letter.tsx";
 import { KEY_LOOK, MARK_LOOK } from "./looks.ts";
+import { useServerNews } from "./server.ts";
 import KeyReveal from "./vendor/react-bits/KeyReveal.tsx";
 import StatusMark from "./vendor/react-bits/StatusMark.tsx";
 
@@ -154,6 +155,7 @@ interface FieldProps {
 function OneField({ label, button, missing, onType, onSend, ...input }: FieldProps) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const news = useServerNews();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -189,7 +191,7 @@ function OneField({ label, button, missing, onType, onSend, ...input }: FieldPro
         {error}
       </p>
       <button className="button" disabled={busy}>
-        {button}
+        {busy && news ? "Starting the server…" : button}
       </button>
     </form>
   );
